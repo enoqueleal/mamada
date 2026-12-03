@@ -1,0 +1,6 @@
+config.env
+firestore.rules
+.firebaserc
+.firebase/
+firebase-debug.log
+gha-creds-*.json

@@ -1,0 +1,36 @@
+rules_version = '2';
+// Gerado pelo deploy.sh a partir de firestore.rules.template. Não edite firestore.rules à mão.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Só as contas Google listadas em ALLOWED_EMAILS (config.env) entram.
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [__ALLOWED_EMAILS__];
+    }
+
+    function validFeed(d) {
+      return d.keys().hasOnly(['start', 'end', 'side', 'ml', 'note', 'by', 'switched'])
+        && d.keys().hasAll(['start', 'end', 'side', 'ml', 'note', 'by', 'switched'])
+        && d.start is number
+        && d.side in ['E', 'D', 'A', 'M']
+        && (d.end == null || d.end is number)
+        && (d.ml == null || d.ml is number)
+        && d.note is string && d.note.size() <= 300
+        && d.by is string && d.by.size() <= 40
+        && d.switched is bool;
+    }
+
+    match /feeds/{id} {
+      allow read, delete: if allowed();
+      allow create, update: if allowed() && validFeed(request.resource.data);
+    }
+
+    // Cronômetro em andamento (um só documento).
+    match /state/now {
+      allow read, delete: if allowed();
+      allow create, update: if allowed() && validFeed(request.resource.data);
+    }
+  }
+}
