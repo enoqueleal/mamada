@@ -85,7 +85,7 @@ Se entrar uma conta que não está na lista, o app avisa que ela não tem acesso
 ## Como os dados ficam guardados
 
 ```
-feeds/{id}   → { start, end, side: E|D|A|M, ml, note, by, switched }   uma mamada por documento
+feeds/{id}   → { start, end, side: E|D|A|M, ml, note, by, switched, last: E|D|null }   uma mamada por documento
 state/now    → cronômetro em andamento (some quando a mamada é encerrada)
 ```
 

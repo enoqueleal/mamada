@@ -11,7 +11,8 @@ service cloud.firestore {
     }
 
     function validFeed(d) {
-      return d.keys().hasOnly(['start', 'end', 'side', 'ml', 'note', 'by', 'switched'])
+      // 'last' (lado em que a mamada terminou) é opcional: registros antigos não têm.
+      return d.keys().hasOnly(['start', 'end', 'side', 'ml', 'note', 'by', 'switched', 'last'])
         && d.keys().hasAll(['start', 'end', 'side', 'ml', 'note', 'by', 'switched'])
         && d.start is number
         && d.side in ['E', 'D', 'A', 'M']
@@ -19,7 +20,8 @@ service cloud.firestore {
         && (d.ml == null || d.ml is number)
         && d.note is string && d.note.size() <= 300
         && d.by is string && d.by.size() <= 40
-        && d.switched is bool;
+        && d.switched is bool
+        && (!('last' in d) || d.last == null || d.last in ['E', 'D']);
     }
 
     match /feeds/{id} {
