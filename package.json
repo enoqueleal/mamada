@@ -1,0 +1,19 @@
+{
+  "name": "diario-mamadas-v2",
+  "private": true,
+  "type": "module",
+  "description": "Testes do Diário de Mamadas (o app em web/ não tem build).",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:rules",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:rules": "node scripts/test-rules.mjs && firebase emulators:exec --only firestore --project demo-mamadas \"node --test --test-concurrency=1 tests/rules/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^15.38.1"
+  }
+}

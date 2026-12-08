@@ -1,0 +1,118 @@
+// Mamadas e cronômetro: escuta em tempo real, escritas, cartão de status, resumo, histórico e formulário.
+import { db, feedsCol, nowRef, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch } from './firebase.js';
+import { $, toast, show, hide } from './ui.js';
+import { session, denied } from './session.js';
+import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide } from './util.js';
+
+let feeds=[],now=null,editId=null,unsubs=[];
+
+export function stopFeeds(){unsubs.forEach(f=>f());unsubs=[];feeds=[];now=null}
+export function startFeeds(){setSync('');render();listen()}
+
+function listen(){
+  const q=query(feedsCol,orderBy('start','desc'),limit(500));
+  unsubs.push(onSnapshot(q,{includeMetadataChanges:true},s=>{
+    feeds=s.docs.map(d=>({id:d.id,...d.data(),_p:d.metadata.hasPendingWrites})).filter(f=>typeof f.start==='number');
+    setSync(s.metadata.fromCache?'off':'ok',s.docs.some(d=>d.metadata.hasPendingWrites));render();
+  },e=>{if(e.code==='permission-denied')denied();else setSync('off')}));
+  unsubs.push(onSnapshot(nowRef,s=>{const v=s.exists()?s.data():null;now=v&&typeof v.start==='number'?v:null;render()},
+    e=>{if(e.code==='permission-denied')denied()}));
+}
+function setSync(s,pending){const d=$('dot');d.className='dot'+(s==='ok'?' on':'');
+  $('syncTxt').textContent=s==='ok'?(pending?'enviando…':'sincronizado'):s==='off'?'offline':'conectando…'}
+
+// Escritas: o Firestore aplica na hora (offline também) e envia quando houver rede. Não esperamos o servidor.
+const fail=e=>toast(e&&e.code==='permission-denied'?'Sem permissão para salvar':'Não foi possível salvar');
+const putFeed=(id,o)=>setDoc(doc(feedsCol,id),feedData(o)).catch(fail);
+const delFeed=id=>deleteDoc(doc(feedsCol,id)).catch(fail);
+const setNow=o=>(o?setDoc(nowRef,feedData(o)):deleteDoc(nowRef)).catch(fail);
+const newId=()=>doc(feedsCol).id;
+// Encerrar: grava a mamada e apaga o cronômetro numa só escrita atômica.
+const stopTimer=(n,end)=>{const b=writeBatch(db);
+  b.set(doc(feedsCol,timerId(n.start)),feedData({start:n.start,end,side:n.switched?'A':n.side,last:n.side,by:n.by||session.name}));
+  b.delete(nowRef);return b.commit().catch(fail)};
+
+/* ---------- tela ---------- */
+export function render(){renderStatus();renderToday();renderHist()}
+export function renderStatus(){
+  const st=$('status'),t=Date.now();
+  if(now){
+    st.classList.add('running');
+    $('stLbl').textContent='Mamando agora · '+(SIDES[now.side]||'');
+    $('stClock').textContent=clock(t-now.start);
+    $('stSub').textContent='Começou às '+hm(now.start)+(now.switched?' · trocou de lado':'')+(now.by?' · '+now.by:'');
+    $('stNext').textContent='';return}
+  st.classList.remove('running');
+  const f=feeds[0];
+  if(!f){$('stLbl').textContent='Última mamada';$('stClock').textContent='—';$('stSub').textContent='Nenhuma mamada registrada ainda. Toque num lado para começar.';$('stNext').textContent='';return}
+  const end=f.end||f.start;
+  $('stLbl').textContent='Desde o início da última mamada';
+  $('stClock').textContent=clock(t-f.start);
+  $('stSub').textContent='Às '+hm(f.start)+' · '+(SIDES[f.side]||'')+(f.end&&f.side!=='M'?' · '+dur(f.end-f.start):'')+(f.ml?' · '+f.ml+' ml':'')+(t-end>60000?' · terminou há '+dur(t-end):'');
+  const ls=lastSide(feeds),nx=nextSide(feeds);
+  $('stNext').innerHTML=!ls?'':nx?'<span class="next '+(nx==='E'?'sL':'sR')+'">Próximo: lado '+(nx==='E'?'esquerdo':'direito')+'</span>':'<span class="next sB">Último: os dois lados</span>';
+}
+function renderToday(){
+  const tk=dayKey(Date.now()),td=feeds.filter(f=>dayKey(f.start)===tk);
+  $('kN').textContent=td.length;
+  $('kT').textContent=dur(td.filter(f=>f.side!=='M'&&f.end).reduce((a,f)=>a+(f.end-f.start),0));
+  const rec=feeds.filter(f=>Date.now()-f.start<864e5).map(f=>f.start).sort((a,b)=>a-b);
+  $('kI').textContent=rec.length>1?dur((rec[rec.length-1]-rec[0])/(rec.length-1)):'—';
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+  const counts=days.map(d=>feeds.filter(f=>dayKey(f.start)===dayKey(d)).length),mx=Math.max(1,...counts);
+  $('bars').innerHTML=counts.map((c,i)=>'<div class="'+(i===6?'t':'')+'" style="height:'+(c/mx*100)+'%" title="'+c+' mamadas"></div>').join('');
+  $('barl').innerHTML='<span>'+esc(days[0].toLocaleDateString('pt-BR',{day:'numeric',month:'short'}))+'</span><span>últimos 7 dias</span><span>hoje</span>';
+}
+function renderHist(){
+  if(!feeds.length){$('hist').innerHTML='<p class="empty">Os registros de vocês dois aparecem aqui.</p>';return}
+  let html='',cur='';
+  feeds.slice(0,300).forEach((f,i)=>{
+    const k=dayKey(f.start);if(k!==cur){cur=k;html+='<h3>'+esc(dayName(f.start))+'</h3>'}
+    const prev=feeds[i+1];
+    const bits=[f.end&&f.side!=='M'?dur(f.end-f.start):'',f.ml?esc(f.ml)+' ml':'',prev?'+'+dur(f.start-prev.start)+' após a anterior':'',esc(f.by)].filter(Boolean).join(' · ');
+    html+='<div class="row"><div class="tm">'+hm(f.start)+'</div><div><span class="chip c'+esc(f.side)+'">'+esc(SIDES[f.side]||'?')+'</span><span class="meta">'+bits+'</span>'
+      +(f.note?'<div class="note">'+esc(f.note)+'</div>':'')+(f._p?'<div class="pend">aguardando envio</div>':'')
+      +'</div><button class="edit" data-id="'+esc(f.id)+'" aria-label="Editar">✎</button></div>'});
+  $('hist').innerHTML=html;
+}
+
+/* ---------- ações ---------- */
+function syncFields(){const m=$('fSide').value==='M';$('lMl').style.display=m?'':'none';$('lDur').style.display=m?'none':''}
+function openForm(f,side){
+  if(!f&&!side)return;editId=f?f.id:null;
+  $('fTitle').textContent=f?'Editar mamada':side==='M'?'Mamadeira':'Registrar mamada';
+  $('fStart').value=localInput(f?f.start:Date.now());
+  $('fSide').value=f?f.side:side;
+  $('fDur').value=f?(f.end?Math.round((f.end-f.start)/60000):''):15;
+  $('fMl').value=f&&f.ml?f.ml:'';$('fNote').value=f?f.note||'':'';
+  $('fDel').style.display=f?'':'none';$('fDel').textContent='Apagar';$('fDel').dataset.c='';
+  syncFields();show($('dlg'));
+}
+
+export function initFeeds(){
+  document.querySelectorAll('.side').forEach(b=>b.addEventListener('click',()=>{
+    const s=b.dataset.side;if(s==='M'){openForm(null,'M');return}
+    setNow({start:Date.now(),side:s,by:session.name,switched:false});toast('Cronômetro iniciado')}));
+  $('bSwap').addEventListener('click',()=>{if(!now)return;setNow({...now,side:now.side==='E'?'D':'E',switched:true});toast('Trocou de lado')});
+  $('bStop').addEventListener('click',()=>{if(!now)return;stopTimer(now,Date.now());toast('Mamada salva')});
+  $('bCancel').addEventListener('click',()=>{const b=$('bCancel');
+    if(b.dataset.c==='1'){b.dataset.c='';b.textContent='Cancelar';setNow(null);toast('Cancelado');return}
+    b.dataset.c='1';b.textContent='Confirmar?';setTimeout(()=>{b.dataset.c='';b.textContent='Cancelar'},3000)});
+  $('bManual').addEventListener('click',()=>openForm(null,nextSide(feeds)||'E'));
+  $('hist').addEventListener('click',e=>{const b=e.target.closest('.edit');if(b)openForm(feeds.find(f=>f.id===b.dataset.id))});
+
+  $('fSide').addEventListener('change',syncFields);
+  $('fCancel').addEventListener('click',()=>hide($('dlg')));
+  $('fDel').addEventListener('click',()=>{const b=$('fDel');
+    if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Toque de novo para apagar';return}
+    hide($('dlg'));delFeed(editId);toast('Registro apagado')});
+  $('frm').addEventListener('submit',e=>{e.preventDefault();
+    const start=new Date($('fStart').value).getTime();if(!start){toast('Informe o horário');return}
+    const side=$('fSide').value,m=side==='M',d=parseInt($('fDur').value,10),ml=parseInt($('fMl').value,10);
+    const old=editId?feeds.find(f=>f.id===editId):null;
+    // Mantém o lado final de uma mamada com troca se o tipo continuar "os dois lados".
+    const last=side==='A'?(old&&old.side==='A'?old.last:null):side==='M'?null:side;
+    putFeed(editId||newId(),{start,end:!m&&!isNaN(d)&&d>=0?start+d*60000:null,side,ml:m&&!isNaN(ml)?ml:null,
+      note:$('fNote').value.trim(),by:old?old.by||'':session.name,last});
+    hide($('dlg'));toast('Salvo')});
+}

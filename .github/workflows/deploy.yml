@@ -42,6 +42,21 @@ jobs:
             exit 1
           fi
 
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5   # o emulador do Firestore precisa de Java
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Testes (unitários e regras do Firestore)
+        run: |
+          npm ci
+          npm test
+
       - id: auth
         name: Autenticar no Google Cloud
         uses: google-github-actions/auth@v3
@@ -49,10 +64,6 @@ jobs:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
           # exporta GOOGLE_APPLICATION_CREDENTIALS, que o Firebase CLI usa
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
 
       - name: Deploy (hosting + regras do Firestore)
         env:

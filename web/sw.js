@@ -1,7 +1,8 @@
 // Service worker: deixa o app abrir sem internet.
 // O Firestore guarda os dados offline sozinho (IndexedDB); aqui só cacheamos o app.
-const VERSION = 'mamadas-v2-2';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', '/__/firebase/init.json',
+const VERSION = 'mamadas-v2-3';
+const SHELL = ['./', 'index.html', 'app.css', 'manifest.webmanifest', '/__/firebase/init.json',
+  'js/main.js', 'js/firebase.js', 'js/util.js', 'js/ui.js', 'js/session.js', 'js/feeds.js', 'js/settings.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -31,7 +32,8 @@ self.addEventListener('fetch', e => {
   if (same && url.pathname === '/__/firebase/init.json') { e.respondWith(networkFirst(req)); return; }
   if (req.mode === 'navigate') { e.respondWith(networkFirst(req, 'index.html')); return; }
 
-  // SDK do Firebase (URL com versão fixa), fontes e ícones: cache primeiro.
+  // SDK do Firebase (URL com versão fixa), fontes e arquivos do app: cache primeiro.
+  // Por isso a VERSION muda a cada publicação que altera app.css ou js/.
   const cacheable = same || url.hostname === 'www.gstatic.com' || url.hostname === 'fonts.gstatic.com'
     || url.hostname === 'fonts.googleapis.com';
   if (!cacheable) return;                                               // Firestore/Auth: direto na rede

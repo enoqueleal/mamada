@@ -90,6 +90,22 @@ state/now    → cronômetro em andamento (some quando a mamada é encerrada)
 - **Backup:** use **⚙︎ → Exportar CSV** no app, que exporta todos os registros. Backups automáticos do Firestore exigem o plano Blaze.
 - **Limites do plano gratuito:** 50 mil leituras e 20 mil gravações por dia.
 
+## Testes
+
+Antes de cada deploy, o GitHub Actions roda os testes. Se algum falhar, nada é publicado.
+
+Para rodar no computador, é preciso ter o Node.js 20 ou mais novo e o Java 11 ou mais novo (o emulador do Firestore usa Java):
+
+```bash
+npm install
+npm test            # tudo
+npm run test:unit   # só as funções puras do app (web/js/util.js)
+npm run test:rules  # só as regras do Firestore, no emulador
+```
+
+- Os testes das regras usam `firestore.rules.template` com e-mails fictícios (`scripts/test-rules.mjs`) e rodam num projeto de demonstração local (`demo-mamadas`). Eles não acessam o Firebase de verdade.
+- O aviso de que `firestore.rules` não existe pode ser ignorado: os testes carregam as próprias regras.
+
 ## Arquivos
 
 ```
@@ -99,10 +115,16 @@ scripts/setup-github-deploy.sh  configuração única do acesso sem chave GitHub
 config.example.env              modelo do config.env (projeto e e-mails liberados)
 firestore.rules.template        regras de segurança; a lista de e-mails é preenchida no deploy
 firebase.json                   configuração do Hosting e do Firestore
-web/index.html                  o app (SDK do Firebase 13.2.0 via CDN do Google)
+web/index.html                  a marcação do app
+web/app.css                     os estilos
+web/js/                         o código do app em módulos ES, sem build (SDK do Firebase 13.2.0 via CDN, só em firebase.js)
 web/sw.js                       service worker (o app abre sem internet)
 web/manifest.webmanifest        manifesto do PWA
 web/icons/                      ícones
+package.json                    dependências e comandos dos testes (o app não usa)
+tests/unit/                     testes das funções puras
+tests/rules/                    testes das regras do Firestore, no emulador
+scripts/test-rules.mjs          gera as regras de teste com e-mails fictícios
 ```
 
 ## Problemas comuns
@@ -114,4 +136,5 @@ web/icons/                      ícones
 | "Não tem acesso a este diário" | O e-mail não está em `ALLOWED_EMAILS`. Inclua e publique de novo. |
 | Actions: "Permission denied" ou "unauthorized_client" na autenticação | Confira as variáveis `WIF_*` e se o repositório e a branch são os passados ao script. Logo após a configuração, espere alguns minutos e rode de novo. |
 | Actions: erro 403 no deploy | Rode o `setup-github-deploy.sh` de novo; ele reaplica as permissões. |
+| Actions: falha no passo "Testes" | Rode `npm test` no computador para ver qual teste falhou. |
 | "Não consegui carregar a configuração" | Falta o passo 1.4 (registrar o app Web), ou o app foi aberto fora do `web.app`. |
