@@ -38,7 +38,7 @@ jobs:
             [ -n "${!v}" ] || missing="$missing $v"
           done
           if [ -n "$missing" ]; then
-            echo "::error::Faltam configurações do repositório:$missing (veja o README, seção GitHub Actions)"
+            echo "::error::Faltam configurações do repositório:$missing (veja docs/GUIA-TECNICO.md, seção GitHub Actions)"
             exit 1
           fi
 

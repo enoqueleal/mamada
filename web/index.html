@@ -221,9 +221,7 @@ try{
 }catch(e){gate('Não consegui carregar a configuração. Abra o app pelo endereço do Firebase Hosting (…web.app) com internet ao menos uma vez.');throw e}
 // Login no mesmo domínio do app: evita bloqueio de cookies de terceiros (Safari/iOS).
 if(/\.(web\.app|firebaseapp\.com)$/.test(location.hostname))cfg.authDomain=location.host;
-// Analytics: se o init.json não trouxer measurementId, usa o app Web cadastrado com o Google Analytics.
-if(!cfg.measurementId){cfg.measurementId='G-BXNYMHGPP0';cfg.appId='1:690101047161:web:2b1dfa3e8fc3ef101da9a8'}
-const app=initializeApp(cfg);
+const app=initializeApp(cfg);   // inclui o measurementId do Analytics, vindo do init.json
 try{getAnalytics(app)}catch(e){}   // sem Analytics (ex.: bloqueador) o app segue funcionando
 const auth=getAuth(app);auth.languageCode='pt-BR';
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});

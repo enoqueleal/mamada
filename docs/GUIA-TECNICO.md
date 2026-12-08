@@ -1,0 +1,117 @@
+# Guia técnico
+
+Instruções para colocar o Diário de Mamadas no ar e mantê-lo. Para saber o que o app faz, veja o [README](../README.md).
+
+## Como funciona
+
+O app é um PWA sem servidor próprio. Ele usa só serviços do Firebase, e o plano gratuito (Spark) é suficiente.
+
+| Serviço | Papel |
+|---|---|
+| **Firebase Hosting** | Hospeda o app com HTTPS, em `https://ID-DO-PROJETO.web.app`. |
+| **Cloud Firestore** | Guarda os dados e sincroniza em tempo real entre os aparelhos. Funciona offline e envia o que ficou pendente quando a internet volta. |
+| **Firebase Authentication** | Login com Google. As regras de segurança do Firestore só deixam ler e gravar os e-mails da lista `ALLOWED_EMAILS`. |
+| **Google Analytics** | Estatísticas de uso do app, lidas da configuração do Firebase. |
+
+## 1. Configuração única no console (cerca de 10 minutos)
+
+1. Acesse <https://console.firebase.google.com> e clique em **Adicionar projeto**. Anote o **ID do projeto**.
+2. **Firestore:** no menu **Build**, abra **Firestore Database** e clique em **Criar banco de dados**.
+   - Local: **southamerica-east1 (São Paulo)**. Esse local não pode ser mudado depois.
+   - Modo: **produção**. As regras certas são publicadas pelo deploy.
+3. **Login com Google:** no menu **Build**, abra **Authentication** e clique em **Começar**. Na aba **Método de login**, ative **Google** e escolha o e-mail de suporte.
+4. **App da Web:** em **Configurações do projeto** (⚙︎), na seção **Seus apps**, clique no ícone **Web (`</>`)** e registre um app com qualquer nome. Não precisa copiar a configuração: o app lê sozinho de `/__/firebase/init.json`.
+5. **Endereço de retorno do login.** Este passo é necessário para o login funcionar no iPhone.
+   - Abra o [Google Cloud Console → APIs e serviços → Credenciais](https://console.cloud.google.com/apis/credentials) no mesmo projeto.
+   - Abra o cliente OAuth **"Web client (auto created by Google Service)"**.
+   - Em **URIs de redirecionamento autorizados**, adicione `https://ID-DO-PROJETO.web.app/__/auth/handler` e salve.
+
+   O app faz o login pelo próprio domínio `web.app`, e assim o Safari não bloqueia o login por considerar o domínio de outro site.
+
+## 2. Deploy pelo computador
+
+Precisa do [Node.js](https://nodejs.org). O script usa o Firebase CLI instalado ou, se não houver, roda via `npx`.
+
+```bash
+cp config.example.env config.env
+# edite config.env:
+#   FIREBASE_PROJECT=id-do-projeto
+#   ALLOWED_EMAILS=voce@exemplo.com,outra-pessoa@exemplo.com
+
+npx firebase-tools login      # só na primeira vez
+./deploy.sh
+```
+
+O script gera o `firestore.rules` com a lista de e-mails e publica o app e as regras juntos. O `config.env` e o `firestore.rules` gerado ficam fora do git, para a lista de e-mails não ir para o repositório.
+
+## 3. Deploy automático pelo GitHub Actions (opcional)
+
+Com isso configurado, cada push na branch `main` publica o app e as regras. O workflow fica em `.github/workflows/deploy.yml`.
+
+A autenticação não usa chave (Workload Identity Federation): o GitHub troca um token de curta duração por acesso ao Google, e nenhuma credencial fica guardada no repositório. Só este repositório, e só a partir da `main`, consegue publicar.
+
+1. Faça a configuração única do console (passos 1.1 a 1.5).
+2. No [Cloud Shell](https://shell.cloud.google.com), que já tem o `gcloud`, clone o repositório e rode:
+   ```bash
+   ./scripts/setup-github-deploy.sh ID-DO-PROJETO usuario-github/nome-do-repo
+   ```
+   O script ativa as APIs, cria a conta de serviço `github-deploy` só com as permissões necessárias para publicar, cria o provedor de identidade do GitHub e mostra os valores do próximo passo.
+3. No GitHub, em **Settings → Secrets and variables → Actions**, cadastre:
+
+   | Tipo | Nome | Valor |
+   |---|---|---|
+   | Variable | `FIREBASE_PROJECT` | ID do projeto |
+   | Variable | `WIF_PROVIDER` | mostrado pelo script (`projects/…/providers/github`) |
+   | Variable | `WIF_SERVICE_ACCOUNT` | `github-deploy@ID-DO-PROJETO.iam.gserviceaccount.com` |
+   | Secret | `ALLOWED_EMAILS` | e-mails liberados, separados por vírgula |
+
+4. Faça um push na `main`, ou abra **Actions → Deploy → Run workflow**.
+
+No GitHub o `config.env` não é usado: os e-mails vêm do secret `ALLOWED_EMAILS`. Para liberar alguém, edite esse secret e rode o workflow de novo.
+
+## Liberar ou remover o acesso de alguém
+
+Altere a lista de e-mails e publique de novo:
+
+- **Deploy pelo computador:** edite `ALLOWED_EMAILS` no `config.env` e rode `./deploy.sh`.
+- **GitHub Actions:** edite o secret `ALLOWED_EMAILS` e rode o workflow **Deploy**.
+
+## Como os dados ficam guardados
+
+```
+feeds/{id}   → { start, end, side: E|D|A|M, ml, note, by, switched, last: E|D|null }   uma mamada por documento
+state/now    → cronômetro em andamento (some quando a mamada é encerrada)
+```
+
+- `side`: `E` esquerdo, `D` direito, `A` os dois lados, `M` mamadeira.
+- `last`: lado em que a mamada terminou. Serve para sugerir o próximo lado depois de uma troca.
+- Uma mamada encerrada pelo cronômetro usa o ID `t` + horário de início. Se os dois aparelhos encerrarem a mesma mamada, o registro não duplica.
+- Para ver ou editar os dados: **Firestore Database → Dados**, no console.
+- **Backup:** use **⚙︎ → Exportar CSV** no app, que exporta todos os registros. Backups automáticos do Firestore exigem o plano Blaze.
+- **Limites do plano gratuito:** 50 mil leituras e 20 mil gravações por dia.
+
+## Arquivos
+
+```
+deploy.sh                       gera as regras e publica (hosting + regras); usado também pelo CI
+.github/workflows/deploy.yml    deploy automático a cada push na main
+scripts/setup-github-deploy.sh  configuração única do acesso sem chave GitHub → Google
+config.example.env              modelo do config.env (projeto e e-mails liberados)
+firestore.rules.template        regras de segurança; a lista de e-mails é preenchida no deploy
+firebase.json                   configuração do Hosting e do Firestore
+web/index.html                  o app (SDK do Firebase 13.2.0 via CDN do Google)
+web/sw.js                       service worker (o app abre sem internet)
+web/manifest.webmanifest        manifesto do PWA
+web/icons/                      ícones
+```
+
+## Problemas comuns
+
+| Sintoma | Solução |
+|---|---|
+| "Este endereço não está autorizado" | Em **Authentication → Configurações → Domínios autorizados**, confira se `ID-DO-PROJETO.web.app` está na lista. |
+| O login no iPhone volta para a tela inicial sem entrar | Falta o passo 1.5 (URI `…web.app/__/auth/handler`). |
+| "Não tem acesso a este diário" | O e-mail não está em `ALLOWED_EMAILS`. Inclua e publique de novo. |
+| Actions: "Permission denied" ou "unauthorized_client" na autenticação | Confira as variáveis `WIF_*` e se o repositório e a branch são os passados ao script. Logo após a configuração, espere alguns minutos e rode de novo. |
+| Actions: erro 403 no deploy | Rode o `setup-github-deploy.sh` de novo; ele reaplica as permissões. |
+| "Não consegui carregar a configuração" | Falta o passo 1.4 (registrar o app Web), ou o app foi aberto fora do `web.app`. |
