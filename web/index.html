@@ -193,6 +193,9 @@
 
 <script type="module" src="js/main.js"></script>
 <script>
+// Quando um service worker novo assume, recarrega uma vez: evita página nova com CSS/JS antigos do cache.
+if('serviceWorker' in navigator&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(sessionStorage.getItem('mamadas.swReload'))return;sessionStorage.setItem('mamadas.swReload','1');location.reload()});
 // Se o SDK não carregar (ex.: primeira abertura sem internet), mostra um aviso em vez de tela vazia.
 setTimeout(()=>{const g=document.getElementById('gate'),m=document.getElementById('gMsg');if(m&&!g.hidden&&m.textContent==='Carregando…')m.textContent='Não consegui carregar. Confira a internet e abra de novo.'},12000);
 </script>
