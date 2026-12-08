@@ -3,7 +3,7 @@
 #
 # Configure em Settings → Secrets and variables → Actions:
 #   Variables: FIREBASE_PROJECT, WIF_PROVIDER, WIF_SERVICE_ACCOUNT
-#   Secrets:   ALLOWED_EMAILS   (ex.: voce@gmail.com,esposa@gmail.com)
+#   Secrets:   ALLOWED_EMAILS   (contas que podem ler os dados da versão anterior, para importar)
 name: Deploy
 
 on:

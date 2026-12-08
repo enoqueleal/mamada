@@ -1,38 +1,214 @@
 rules_version = '2';
 // Gerado pelo deploy.sh a partir de firestore.rules.template. Não edite firestore.rules à mão.
+//
+// Cada bebê tem um diário em /families/{f}. Quem tem /families/{f}/members/{uid} lê e grava o diário.
+// Não há servidor: estas regras são a única barreira de segurança. Testes em tests/rules/.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Só as contas Google listadas em ALLOWED_EMAILS (config.env) entram.
-    function allowed() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in [__ALLOWED_EMAILS__];
+    /* ---------- auxiliares ---------- */
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function now() { return request.time.toMillis(); }
+
+    function memberPath(f, u) { return /databases/$(database)/documents/families/$(f)/members/$(u); }
+    function familyPath(f) { return /databases/$(database)/documents/families/$(f); }
+    function invitePath(c) { return /databases/$(database)/documents/invites/$(c); }
+    function userPath(u) { return /databases/$(database)/documents/users/$(u); }
+
+    function isMember(f) { return signedIn() && exists(memberPath(f, uid())); }
+    // Para criações: aceita registros gravados na mesma escrita que cria o membro.
+    function isMemberAfter(f) { return signedIn() && existsAfter(memberPath(f, uid())); }
+    function isOwner(f) { return signedIn() && get(familyPath(f)).data.ownerUid == uid(); }
+    // A mesma escrita deixa o próprio users/{uid} apontando para o diário f.
+    function pointsTo(f) { return getAfter(userPath(uid())).data.familyId == f; }
+
+    function text(s, max) { return s is string && s.size() <= max; }
+    function name(s) { return s is string && s.size() >= 1 && s.size() <= 40; }
+    function unchanged(k) { return request.resource.data[k] == resource.data[k]; }
+
+    /* ---------- usuário: users/{uid} ---------- */
+
+    function validUser(d) {
+      return d.keys().hasOnly(['name', 'familyId', 'createdAt'])
+        && d.keys().hasAll(['name', 'familyId', 'createdAt'])
+        && name(d.name)
+        && (d.familyId == null || d.familyId is string)
+        && d.createdAt is number;
+    }
+    // Um diário por conta: só sai de um diário (familyId muda ou some) quando o membro antigo deixou de existir...
+    function leftDiary(old) { return old == null || !existsAfter(memberPath(old, uid())); }
+    // ...e só aponta para um diário em que é membro ao fim da mesma escrita.
+    function joinsDiary(f) { return f == null || existsAfter(memberPath(f, uid())); }
+
+    match /users/{u} {
+      allow read: if signedIn() && u == uid();
+      allow create: if signedIn() && u == uid()
+        && validUser(request.resource.data)
+        && joinsDiary(request.resource.data.familyId);
+      allow update: if signedIn() && u == uid()
+        && validUser(request.resource.data)
+        && unchanged('createdAt')
+        && (unchanged('familyId')
+            || (leftDiary(resource.data.familyId) && joinsDiary(request.resource.data.familyId)));
+      allow delete: if signedIn() && u == uid() && leftDiary(resource.data.familyId);
+    }
+
+    /* ---------- diário: families/{f} ---------- */
+
+    function validFamily(d) {
+      return d.keys().hasOnly(['babyName', 'babyBirthDate', 'babySex', 'ownerUid', 'createdAt'])
+        && d.keys().hasAll(['babyName', 'babyBirthDate', 'babySex', 'ownerUid', 'createdAt'])
+        && name(d.babyName)
+        && d.babyBirthDate is string && d.babyBirthDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (d.babySex == null || d.babySex in ['F', 'M'])
+        && d.ownerUid is string
+        && d.createdAt is number;
+    }
+
+    function validMember(d) {
+      return d.keys().hasOnly(['name', 'email', 'role', 'joinedAt', 'inviteId'])
+        && d.keys().hasAll(['name', 'email', 'role', 'joinedAt', 'inviteId'])
+        && name(d.name)
+        && d.email == request.auth.token.email
+        && d.role in ['owner', 'member']
+        && d.joinedAt is number
+        && (d.inviteId == null || d.inviteId is string);
+    }
+    // Dona: cria o próprio membro junto com o diário que diz que ela é a dona.
+    function ownerJoins(f, d) {
+      return d.role == 'owner' && d.inviteId == null
+        && existsAfter(familyPath(f)) && getAfter(familyPath(f)).data.ownerUid == uid();
+    }
+    // Convidado: convite do mesmo diário, não usado, não expirado, consumido por ele na mesma escrita.
+    function inviteeJoins(f, d) {
+      return d.role == 'member' && d.inviteId is string
+        && exists(invitePath(d.inviteId))
+        && get(invitePath(d.inviteId)).data.familyId == f
+        && get(invitePath(d.inviteId)).data.usedBy == null
+        && now() < get(invitePath(d.inviteId)).data.expiresAt
+        && getAfter(invitePath(d.inviteId)).data.usedBy == uid();
     }
 
     function validFeed(d) {
       // 'last' (lado em que a mamada terminou) é opcional: registros antigos não têm.
-      return d.keys().hasOnly(['start', 'end', 'side', 'ml', 'note', 'by', 'switched', 'last'])
-        && d.keys().hasAll(['start', 'end', 'side', 'ml', 'note', 'by', 'switched'])
+      return d.keys().hasOnly(['start', 'end', 'side', 'ml', 'note', 'by', 'byUid', 'switched', 'last'])
+        && d.keys().hasAll(['start', 'end', 'side', 'ml', 'note', 'by', 'byUid', 'switched'])
         && d.start is number
         && d.side in ['E', 'D', 'A', 'M']
         && (d.end == null || d.end is number)
         && (d.ml == null || d.ml is number)
-        && d.note is string && d.note.size() <= 300
-        && d.by is string && d.by.size() <= 40
+        && text(d.note, 300)
+        && text(d.by, 40)
+        && d.byUid is string
         && d.switched is bool
         && (!('last' in d) || d.last == null || d.last in ['E', 'D']);
     }
-
-    match /feeds/{id} {
-      allow read, delete: if allowed();
-      allow create, update: if allowed() && validFeed(request.resource.data);
+    // Criar: autor (byUid) é membro do diário. Atualizar: o autor não muda, mesmo que já tenha saído.
+    function createFeed(f) {
+      return isMemberAfter(f) && validFeed(request.resource.data)
+        && existsAfter(memberPath(f, request.resource.data.byUid));
+    }
+    function updateFeed(f) {
+      return isMember(f) && validFeed(request.resource.data) && unchanged('byUid');
     }
 
-    // Cronômetro em andamento (um só documento).
+    match /families/{f} {
+      allow read: if isMember(f);
+      allow create: if signedIn()
+        && validFamily(request.resource.data)
+        && request.resource.data.ownerUid == uid()
+        && existsAfter(memberPath(f, uid()))
+        && getAfter(memberPath(f, uid())).data.role == 'owner'
+        && pointsTo(f);
+      allow update: if isOwner(f)
+        && validFamily(request.resource.data)
+        && unchanged('ownerUid') && unchanged('createdAt');
+      allow delete: if isOwner(f);
+
+      match /members/{m} {
+        allow read: if isMember(f);
+        allow create: if signedIn() && m == uid()
+          && validMember(request.resource.data)
+          && pointsTo(f)
+          && (ownerJoins(f, request.resource.data) || inviteeJoins(f, request.resource.data));
+        // Cada um muda só o próprio nome.
+        allow update: if signedIn() && m == uid()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && name(request.resource.data.name);
+        // A dona remove os outros; cada membro pode sair; a dona só sai junto com o diário.
+        allow delete: if signedIn() && (
+          (m != uid() && isOwner(f))
+          || (m == uid() && (resource.data.role != 'owner' || !existsAfter(familyPath(f)))));
+      }
+
+      match /feeds/{id} {
+        allow read, delete: if isMember(f);
+        allow create: if createFeed(f);
+        allow update: if updateFeed(f);
+      }
+
+      // Cronômetro em andamento (um só documento).
+      match /state/now {
+        allow read, delete: if isMember(f);
+        allow create: if createFeed(f);
+        allow update: if updateFeed(f);
+      }
+    }
+
+    /* ---------- convites: invites/{code} ---------- */
+
+    function validInvite(d) {
+      return d.keys().hasOnly(['familyId', 'babyName', 'createdBy', 'createdByName', 'createdAt', 'expiresAt', 'usedBy', 'usedAt'])
+        && d.keys().hasAll(['familyId', 'babyName', 'createdBy', 'createdByName', 'createdAt', 'expiresAt', 'usedBy', 'usedAt'])
+        && d.familyId is string
+        && name(d.babyName)
+        && d.createdBy is string
+        && name(d.createdByName)
+        && d.createdAt is number
+        && d.expiresAt is number
+        && (d.usedBy == null || d.usedBy is string)
+        && (d.usedAt == null || d.usedAt is number);
+    }
+
+    match /invites/{code} {
+      // get: quem tem o código. list: só os próprios convites (o app filtra por createdBy).
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.createdBy == uid();
+      allow create: if signedIn()
+        && validInvite(request.resource.data)
+        && request.resource.data.createdBy == uid()
+        && isOwner(request.resource.data.familyId)
+        && request.resource.data.usedBy == null && request.resource.data.usedAt == null
+        && request.resource.data.expiresAt > now()
+        && request.resource.data.expiresAt <= now() + 7 * 24 * 60 * 60 * 1000;
+      // Só para consumir, junto com a criação do membro que aponta para este convite.
+      allow update: if signedIn()
+        && resource.data.usedBy == null
+        && now() < resource.data.expiresAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == uid()
+        && request.resource.data.usedAt is number
+        && existsAfter(memberPath(resource.data.familyId, uid()))
+        && getAfter(memberPath(resource.data.familyId, uid())).data.inviteId == code;
+      allow delete: if signedIn() && resource.data.createdBy == uid();
+    }
+
+    /* ---------- versão anterior: só leitura, para importar ---------- */
+
+    // Só as contas Google listadas em ALLOWED_EMAILS (config.env) leem os dados antigos.
+    function legacyAllowed() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [__ALLOWED_EMAILS__];
+    }
+
+    match /feeds/{id} {
+      allow read: if legacyAllowed();
+    }
     match /state/now {
-      allow read, delete: if allowed();
-      allow create, update: if allowed() && validFeed(request.resource.data);
+      allow read: if legacyAllowed();
     }
   }
 }

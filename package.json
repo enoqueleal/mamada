@@ -6,7 +6,8 @@
   "scripts": {
     "test": "npm run test:unit && npm run test:rules",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
-    "test:rules": "node scripts/test-rules.mjs && firebase emulators:exec --only firestore --project demo-mamadas \"node --test --test-concurrency=1 tests/rules/*.test.mjs\""
+    "test:rules": "node scripts/test-rules.mjs && firebase emulators:exec --only firestore --project demo-mamadas \"node --test --test-concurrency=1 tests/rules/*.test.mjs\"",
+    "dev": "node scripts/test-rules.mjs && cp tests/rules/firestore.test.rules firestore.rules && firebase emulators:start --only auth,firestore,hosting --project demo-mamadas"
   },
   "engines": {
     "node": ">=20"

@@ -74,6 +74,24 @@ input,select,textarea{font-size:16px;padding:10px 12px;border-radius:12px;border
 .gate p{margin:0;color:var(--mute)}
 .gbtn{display:inline-flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);min-height:52px;padding:0 22px;font-size:17px}
 .gbtn svg{width:20px;height:20px}
-body:not(.in) #app{display:none}
-body.in .gate{display:none}
 .acct{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+
+/* telas novas: criação do diário, convite, cabeçalho, ajustes e pessoas */
+.screen{max-width:480px;margin:0 auto;padding:6vh 16px 40px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px}
+.hint{margin:0;text-align:center;color:var(--mute);font-size:15px}
+.notice{margin:0;padding:12px 16px;border-radius:16px;background:var(--Rbg);color:var(--R);font-weight:700;text-align:center}
+.big{min-height:52px;padding:0 28px;font-size:17px}
+.baby{display:grid}
+.age{font-size:14px;color:var(--mute);font-weight:700}
+.inline{display:flex;gap:8px}.inline input{flex:1}
+.menu{display:grid;border-top:1px solid var(--line)}
+.menu>*{display:flex;align-items:center;min-height:48px;padding:0 4px;background:none;border-radius:0;border-bottom:1px solid var(--line);font-weight:700;text-align:left;color:var(--ink);text-decoration:none}
+.menu .out{color:var(--R)}
+.danger{background:var(--R);color:#fff}.danger:disabled,button:disabled{opacity:.45;cursor:default}
+.plist{list-style:none;margin:0;padding:0;display:grid}
+.plist li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.plist .del{margin:0;white-space:nowrap}
+.tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--Lbg);color:var(--L);font-size:12px;font-weight:800}
+.f h3{margin:4px 0 0;font-size:15px;color:var(--mute)}
+#cLink{font-size:14px}

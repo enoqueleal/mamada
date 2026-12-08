@@ -14,8 +14,11 @@ export const dayName=(t,today=Date.now())=>{const y=new Date(today);y.setDate(y.
   return new Date(t).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'})};
 
 // last: lado em que a mamada terminou (E|D). Importa quando houve troca (side 'A').
-export const feedData=o=>({start:o.start,end:o.end??null,side:o.side,ml:o.ml??null,note:(o.note||'').slice(0,300),by:(o.by||'').slice(0,40),
-  switched:o.switched===true,last:o.last==='E'||o.last==='D'?o.last:null});
+// byUid: uid de quem registrou (o nome em `by` fica no registro para o histórico não depender dos membros).
+export const feedData=o=>({start:o.start,end:o.end??null,side:o.side,ml:o.ml??null,note:String(o.note||'').slice(0,300),by:String(o.by||'').slice(0,40),
+  byUid:o.byUid,switched:o.switched===true,last:o.last==='E'||o.last==='D'?o.last:null});
+// Mamada da versão anterior (coleção feeds na raiz) no formato do diário, com byUid de quem importa.
+export const legacyToFeed=(o,byUid)=>feedData({...o,byUid});
 // ID fixo pelo início do cronômetro: se os dois celulares encerrarem, gravam o mesmo registro (sem duplicar).
 export const timerId=start=>'t'+start;
 
@@ -32,3 +35,50 @@ export const csvRows=all=>[['data','inicio','fim','duracao_min','tipo','ml','que
   new Date(f.start).toLocaleDateString('pt-BR'),hm(f.start),f.end?hm(f.end):'',f.end&&f.side!=='M'?Math.round((f.end-f.start)/60000):'',SIDES[f.side]||'',f.ml||'',f.by||'',f.note||'']));
 const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 export const csvText=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
+
+// Tamanho dos lotes de importação e de exclusão do diário. Um lote cheio precisa passar nas regras
+// (limite de consultas por escrita): tests/rules/lote.test.mjs confere com este valor.
+export const BATCH_SIZE = 500;
+
+/* ---------- diário ---------- */
+
+export const DAY_MS = 864e5;
+export const INVITE_TTL = 7 * DAY_MS;
+
+// Data de calendário no formato AAAA-MM-DD (horário do aparelho).
+export const isoDate = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) };
+export const ddmm = t => { const d = new Date(t); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) };
+export const isIsoDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
+// Primeiro nome da conta Google, para o nome nos registros (1 a 40 caracteres).
+export const firstName = (displayName, email) => (String(displayName || email || '').trim().split(/[ @]/)[0] || 'Eu').slice(0, 40);
+export const sameName = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+
+// Idade do bebê: dias na primeira semana, semanas e dias até 3 meses completos, depois meses e dias,
+// e anos e meses a partir de 12 meses. Meses contam pelo calendário (mesmo dia do mês, ou o último dia
+// do mês quando ele não tem esse dia); semanas, a cada 7 dias completos.
+export function babyAge(birth, today = new Date()) {
+  const [by, bm, bd] = birth.split('-').map(Number);
+  const t = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.round((t - Date.UTC(by, bm - 1, bd)) / DAY_MS);
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const andDays = d => d ? ' e ' + plural(d, 'dia', 'dias') : '';
+  if (days <= 0) return 'Nasceu hoje';
+  if (days < 7) return plural(days, 'dia', 'dias');
+  const anniv = k => { const y = by + Math.floor((bm - 1 + k) / 12), m = (bm - 1 + k) % 12;
+    return Date.UTC(y, m, Math.min(bd, new Date(Date.UTC(y, m + 1, 0)).getUTCDate())) };
+  let months = 0; while (anniv(months + 1) <= t) months++;
+  if (months < 3) return plural(Math.floor(days / 7), 'semana', 'semanas') + andDays(days % 7);
+  if (months < 12) return months + ' meses' + andDays(Math.round((t - anniv(months)) / DAY_MS));
+  const y = Math.floor(months / 12), m = months % 12;
+  return plural(y, 'ano', 'anos') + (m ? ' e ' + plural(m, 'mês', 'meses') : '');
+}
+
+// Erros do formulário do bebê, na ordem da spec (o primeiro é mostrado). withName: o campo "Seu nome" existe.
+export function babyError({babyName,birth,name},{withName=false,today=new Date()}={}){
+  if(!String(babyName||'').trim())return 'Informe o nome do bebê';
+  if(!birth)return 'Informe a data de nascimento';
+  if(!isIsoDate(birth))return 'Informe a data de nascimento';
+  if(birth>isoDate(today))return 'A data de nascimento não pode estar no futuro';
+  if(withName&&!String(name||'').trim())return 'Informe o seu nome';
+  return '';
+}

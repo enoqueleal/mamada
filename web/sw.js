@@ -1,8 +1,9 @@
 // Service worker: deixa o app abrir sem internet.
 // O Firestore guarda os dados offline sozinho (IndexedDB); aqui só cacheamos o app.
-const VERSION = 'mamadas-v2-3';
-const SHELL = ['./', 'index.html', 'app.css', 'manifest.webmanifest', '/__/firebase/init.json',
-  'js/main.js', 'js/firebase.js', 'js/util.js', 'js/ui.js', 'js/session.js', 'js/feeds.js', 'js/settings.js',
+const VERSION = 'mamadas-v2-4';
+const SHELL = ['./', 'index.html', 'privacidade.html', 'app.css', 'manifest.webmanifest', '/__/firebase/init.json',
+  'js/main.js', 'js/firebase.js', 'js/util.js', 'js/ui.js', 'js/state.js', 'js/online.js', 'js/session.js',
+  'js/family.js', 'js/invites.js', 'js/members.js', 'js/feeds.js', 'js/settings.js', 'js/legacy.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -30,7 +31,11 @@ self.addEventListener('fetch', e => {
 
   if (same && url.pathname.startsWith('/__/auth/')) return;           // login: nunca cachear
   if (same && url.pathname === '/__/firebase/init.json') { e.respondWith(networkFirst(req)); return; }
-  if (req.mode === 'navigate') { e.respondWith(networkFirst(req, 'index.html')); return; }
+  // Navegação: a página pedida, ou o app (inclusive com ?convite=); sem internet, a cópia guardada.
+  if (req.mode === 'navigate') {
+    const page = url.pathname.endsWith('/privacidade.html') ? 'privacidade.html' : 'index.html';
+    e.respondWith(networkFirst(req, page)); return;
+  }
 
   // SDK do Firebase (URL com versão fixa), fontes e arquivos do app: cache primeiro.
   // Por isso a VERSION muda a cada publicação que altera app.css ou js/.

@@ -1,15 +1,19 @@
 // Mamadas e cronômetro: escuta em tempo real, escritas, cartão de status, resumo, histórico e formulário.
-import { db, feedsCol, nowRef, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch } from './firebase.js';
+// Tudo dentro do diário aberto: families/{familyId}/feeds e families/{familyId}/state/now.
+import { db, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch, track } from './firebase.js';
 import { $, toast, show, hide } from './ui.js';
-import { session, denied } from './session.js';
+import { S, nav, refs, myName } from './state.js';
 import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide } from './util.js';
 
 let feeds=[],now=null,editId=null,unsubs=[];
 
 export function stopFeeds(){unsubs.forEach(f=>f());unsubs=[];feeds=[];now=null}
-export function startFeeds(){setSync('');render();listen()}
+export function startFeeds(){stopFeeds();setSync('');render();listen()}
+// Sem acesso (removida ou diário excluído): quem cuida é a escuta do diário, em family.js.
+const denied=()=>{if(S.familyId&&!S.leaving)nav.lostAccess(S.familyId)};
 
 function listen(){
+  const feedsCol=refs.feeds(),nowRef=refs.now();
   const q=query(feedsCol,orderBy('start','desc'),limit(500));
   unsubs.push(onSnapshot(q,{includeMetadataChanges:true},s=>{
     feeds=s.docs.map(d=>({id:d.id,...d.data(),_p:d.metadata.hasPendingWrites})).filter(f=>typeof f.start==='number');
@@ -23,14 +27,17 @@ function setSync(s,pending){const d=$('dot');d.className='dot'+(s==='ok'?' on':'
 
 // Escritas: o Firestore aplica na hora (offline também) e envia quando houver rede. Não esperamos o servidor.
 const fail=e=>toast(e&&e.code==='permission-denied'?'Sem permissão para salvar':'Não foi possível salvar');
-const putFeed=(id,o)=>setDoc(doc(feedsCol,id),feedData(o)).catch(fail);
-const delFeed=id=>deleteDoc(doc(feedsCol,id)).catch(fail);
-const setNow=o=>(o?setDoc(nowRef,feedData(o)):deleteDoc(nowRef)).catch(fail);
-const newId=()=>doc(feedsCol).id;
-// Encerrar: grava a mamada e apaga o cronômetro numa só escrita atômica.
+const putFeed=(id,o)=>setDoc(doc(refs.feeds(),id),feedData(o)).catch(fail);
+const delFeed=id=>deleteDoc(doc(refs.feeds(),id)).catch(fail);
+const setNow=o=>(o?setDoc(refs.now(),feedData(o)):deleteDoc(refs.now())).catch(fail);
+const newId=()=>doc(refs.feeds()).id;
+// Encerrar: grava a mamada e apaga o cronômetro numa só escrita atômica. Fica com o nome de quem iniciou;
+// se essa pessoa saiu do diário, com o de quem encerra (as regras exigem que o autor seja membro).
 const stopTimer=(n,end)=>{const b=writeBatch(db);
-  b.set(doc(feedsCol,timerId(n.start)),feedData({start:n.start,end,side:n.switched?'A':n.side,last:n.side,by:n.by||session.name}));
-  b.delete(nowRef);return b.commit().catch(fail)};
+  const starter=n.byUid&&S.members.has(n.byUid);
+  b.set(doc(refs.feeds(),timerId(n.start)),feedData({start:n.start,end,side:n.switched?'A':n.side,last:n.side,
+    by:starter?n.by:myName(),byUid:starter?n.byUid:S.user.uid}));
+  b.delete(refs.now());track('feed_saved',{source:'timer'});return b.commit().catch(fail)};
 
 /* ---------- tela ---------- */
 export function render(){renderStatus();renderToday();renderHist()}
@@ -63,8 +70,9 @@ function renderToday(){
   $('bars').innerHTML=counts.map((c,i)=>'<div class="'+(i===6?'t':'')+'" style="height:'+(c/mx*100)+'%" title="'+c+' mamadas"></div>').join('');
   $('barl').innerHTML='<span>'+esc(days[0].toLocaleDateString('pt-BR',{day:'numeric',month:'short'}))+'</span><span>últimos 7 dias</span><span>hoje</span>';
 }
+export function renderEmpty(){if(!feeds.length)renderHist()}
 function renderHist(){
-  if(!feeds.length){$('hist').innerHTML='<p class="empty">Os registros de vocês dois aparecem aqui.</p>';return}
+  if(!feeds.length){$('hist').innerHTML='<p class="empty">'+esc('As mamadas de '+(S.family?S.family.babyName:'seu bebê')+' aparecem aqui.')+'</p>';return}
   let html='',cur='';
   feeds.slice(0,300).forEach((f,i)=>{
     const k=dayKey(f.start);if(k!==cur){cur=k;html+='<h3>'+esc(dayName(f.start))+'</h3>'}
@@ -92,7 +100,7 @@ function openForm(f,side){
 export function initFeeds(){
   document.querySelectorAll('.side').forEach(b=>b.addEventListener('click',()=>{
     const s=b.dataset.side;if(s==='M'){openForm(null,'M');return}
-    setNow({start:Date.now(),side:s,by:session.name,switched:false});toast('Cronômetro iniciado')}));
+    setNow({start:Date.now(),side:s,by:myName(),byUid:S.user.uid,switched:false});toast('Cronômetro iniciado')}));
   $('bSwap').addEventListener('click',()=>{if(!now)return;setNow({...now,side:now.side==='E'?'D':'E',switched:true});toast('Trocou de lado')});
   $('bStop').addEventListener('click',()=>{if(!now)return;stopTimer(now,Date.now());toast('Mamada salva')});
   $('bCancel').addEventListener('click',()=>{const b=$('bCancel');
@@ -112,7 +120,9 @@ export function initFeeds(){
     const old=editId?feeds.find(f=>f.id===editId):null;
     // Mantém o lado final de uma mamada com troca se o tipo continuar "os dois lados".
     const last=side==='A'?(old&&old.side==='A'?old.last:null):side==='M'?null:side;
+    // Edição mantém quem registrou (by e byUid); mamada nova leva o nome e o uid de quem registra.
     putFeed(editId||newId(),{start,end:!m&&!isNaN(d)&&d>=0?start+d*60000:null,side,ml:m&&!isNaN(ml)?ml:null,
-      note:$('fNote').value.trim(),by:old?old.by||'':session.name,last});
+      note:$('fNote').value.trim(),by:old?old.by||'':myName(),byUid:old?old.byUid||S.user.uid:S.user.uid,last});
+    if(!old)track('feed_saved',{source:m?'bottle':'manual'});
     hide($('dlg'));toast('Salvo')});
 }

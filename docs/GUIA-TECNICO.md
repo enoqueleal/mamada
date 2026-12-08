@@ -10,7 +10,7 @@ O app é um PWA sem servidor próprio. Ele usa só serviços do Firebase, e o pl
 |---|---|
 | **Firebase Hosting** | Hospeda o app com HTTPS, em `https://ID-DO-PROJETO.web.app`. |
 | **Cloud Firestore** | Guarda os dados e sincroniza em tempo real entre os aparelhos. Funciona offline e envia o que ficou pendente quando a internet volta. |
-| **Firebase Authentication** | Login com Google. As regras de segurança do Firestore só deixam ler e gravar os e-mails da lista `ALLOWED_EMAILS`. |
+| **Firebase Authentication** | Login com Google. Qualquer conta entra; as regras de segurança do Firestore só deixam cada pessoa ler e gravar o diário de que participa. |
 | **Google Analytics** | Estatísticas de uso do app, lidas da configuração do Firebase. |
 
 ## 1. Configuração única no console (cerca de 10 minutos)
@@ -63,26 +63,33 @@ A autenticação não usa chave (Workload Identity Federation): o GitHub troca u
    | Variable | `FIREBASE_PROJECT` | ID do projeto |
    | Variable | `WIF_PROVIDER` | mostrado pelo script (`projects/…/providers/github`) |
    | Variable | `WIF_SERVICE_ACCOUNT` | `github-deploy@ID-DO-PROJETO.iam.gserviceaccount.com` |
-   | Secret | `ALLOWED_EMAILS` | e-mails liberados, separados por vírgula |
+   | Secret | `ALLOWED_EMAILS` | contas que podem ler os dados da versão anterior, separadas por vírgula |
 
 4. Faça um push na `main`, ou abra **Actions → Deploy → Run workflow**.
 
-No GitHub o `config.env` não é usado: os e-mails vêm do secret `ALLOWED_EMAILS`. Para liberar alguém, edite esse secret e rode o workflow de novo.
+No GitHub o `config.env` não é usado: os e-mails vêm do secret `ALLOWED_EMAILS`.
 
-## Liberar ou remover o acesso de alguém
+## Quem tem acesso
 
-Altere a lista de e-mails e publique de novo:
-
-- **Deploy pelo computador:** edite `ALLOWED_EMAILS` no `config.env` e rode `./deploy.sh`.
-- **GitHub Actions:** edite o secret `ALLOWED_EMAILS` e rode o workflow **Deploy**.
+- **Qualquer conta Google** entra no app e cria o diário do seu bebê (um diário por conta).
+- **Convites:** quem criou o diário convida pelo app (**⚙︎ → Pessoas do diário → Convidar pessoa**). O link vale por 7 dias e só pode ser usado uma vez. Ela também remove pessoas pela mesma tela.
+- **`ALLOWED_EMAILS`** não dá acesso a diários. A lista só libera a leitura das coleções da versão anterior (`feeds` e `state/now` na raiz), para quem criou o diário importar os registros antigos em **⚙︎ → Importar registros da versão anterior**. A importação pode ser repetida sem duplicar e não apaga a coleção antiga.
+- As regras ficam em `firestore.rules.template` e são a única barreira de segurança, já que não há servidor. Os testes em `tests/rules/` cobrem cada caso.
 
 ## Como os dados ficam guardados
 
 ```
-feeds/{id}   → { start, end, side: E|D|A|M, ml, note, by, switched, last: E|D|null }   uma mamada por documento
-state/now    → cronômetro em andamento (some quando a mamada é encerrada)
+users/{uid}                        → { name, familyId|null, createdAt }
+families/{familyId}                → { babyName, babyBirthDate: AAAA-MM-DD, babySex: F|M|null, ownerUid, createdAt }
+families/{familyId}/members/{uid}  → { name, email, role: owner|member, joinedAt, inviteId|null }
+families/{familyId}/feeds/{id}     → { start, end, side: E|D|A|M, ml, note, by, byUid, switched, last: E|D|null }
+families/{familyId}/state/now      → cronômetro em andamento (some quando a mamada é encerrada)
+invites/{código}                   → { familyId, babyName, createdBy, createdByName, createdAt, expiresAt, usedBy|null, usedAt|null }
+feeds/{id}, state/now              → versão anterior: só leitura, para importar
 ```
 
+- Horários (`start`, `createdAt`, `expiresAt`…) são números em milissegundos.
+- `by` é o nome de quem registrou, gravado no registro; `byUid`, o uid dessa pessoa.
 - `side`: `E` esquerdo, `D` direito, `A` os dois lados, `M` mamadeira.
 - `last`: lado em que a mamada terminou. Serve para sugerir o próximo lado depois de uma troca.
 - Uma mamada encerrada pelo cronômetro usa o ID `t` + horário de início. Se os dois aparelhos encerrarem a mesma mamada, o registro não duplica.
@@ -106,6 +113,14 @@ npm run test:rules  # só as regras do Firestore, no emulador
 - Os testes das regras usam `firestore.rules.template` com e-mails fictícios (`scripts/test-rules.mjs`) e rodam num projeto de demonstração local (`demo-mamadas`). Eles não acessam o Firebase de verdade.
 - O aviso de que `firestore.rules` não existe pode ser ignorado: os testes carregam as próprias regras.
 
+### Rodar o app no computador
+
+```bash
+npm run dev
+```
+
+Sobe os emuladores do Auth, do Firestore e do Hosting (projeto de demonstração `demo-mamadas`) e serve o app em <http://127.0.0.1:5005>. O login abre a tela do emulador, onde dá para criar contas fictícias. Nada vai para o Firebase de verdade. Para testar a importação, as contas fictícias `liberada@exemplo.com` e `liberado@exemplo.com` fazem o papel de `ALLOWED_EMAILS`.
+
 ## Arquivos
 
 ```
@@ -118,6 +133,7 @@ firebase.json                   configuração do Hosting e do Firestore
 web/index.html                  a marcação do app
 web/app.css                     os estilos
 web/js/                         o código do app em módulos ES, sem build (SDK do Firebase 13.2.0 via CDN, só em firebase.js)
+web/privacidade.html            página de privacidade (abre sem login)
 web/sw.js                       service worker (o app abre sem internet)
 web/manifest.webmanifest        manifesto do PWA
 web/icons/                      ícones
@@ -133,7 +149,8 @@ scripts/test-rules.mjs          gera as regras de teste com e-mails fictícios
 |---|---|
 | "Este endereço não está autorizado" | Em **Authentication → Configurações → Domínios autorizados**, confira se `ID-DO-PROJETO.web.app` está na lista. |
 | O login no iPhone volta para a tela inicial sem entrar | Falta o passo 1.5 (URI `…web.app/__/auth/handler`). |
-| "Não tem acesso a este diário" | O e-mail não está em `ALLOWED_EMAILS`. Inclua e publique de novo. |
+| "Você não faz mais parte do diário de…" | A pessoa foi removida, ou o diário foi excluído. Quem criou o diário pode mandar um convite novo. |
+| O botão "Importar registros da versão anterior" não aparece | Só aparece para quem criou o diário, com o e-mail em `ALLOWED_EMAILS` e com registros na coleção antiga. |
 | Actions: "Permission denied" ou "unauthorized_client" na autenticação | Confira as variáveis `WIF_*` e se o repositório e a branch são os passados ao script. Logo após a configuração, espere alguns minutos e rode de novo. |
 | Actions: erro 403 no deploy | Rode o `setup-github-deploy.sh` de novo; ele reaplica as permissões. |
 | Actions: falha no passo "Testes" | Rode `npm test` no computador para ver qual teste falhou. |

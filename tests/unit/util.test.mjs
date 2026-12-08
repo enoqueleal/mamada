@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText } from '../../web/js/util.js';
+import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, legacyToFeed, timerId, lastSide, nextSide, csvRows, csvText } from '../../web/js/util.js';
 
 const MIN = 60000;
 const at = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
@@ -43,7 +43,7 @@ test('esc escapa HTML', () => {
 
 test('feedData: campos fixos, limites e last só E ou D', () => {
   const d = feedData({ start: 1, side: 'A', note: 'x'.repeat(400), by: 'y'.repeat(50), last: 'A', extra: 1 });
-  assert.deepEqual(Object.keys(d).sort(), ['by', 'end', 'last', 'ml', 'note', 'side', 'start', 'switched']);
+  assert.deepEqual(Object.keys(d).sort(), ['by', 'byUid', 'end', 'last', 'ml', 'note', 'side', 'start', 'switched']);
   assert.equal(d.note.length, 300);
   assert.equal(d.by.length, 40);
   assert.equal(d.last, null);
@@ -82,4 +82,13 @@ test('CSV: cabeçalho, linhas e aspas', () => {
   assert.ok(txt.startsWith('﻿"data";"inicio"'));
   assert.ok(txt.includes('"disse ""oi"""'));
   assert.equal(txt.split('\r\n').length, 3);
+});
+
+test('importação: mantém os campos, ganha byUid e descarta o resto', () => {
+  const antiga = { start: 1, end: 2, side: 'A', ml: null, note: 'oi', by: 'Ana', switched: true, last: 'D', extra: 'x' };
+  assert.deepEqual(legacyToFeed(antiga, 'uid-ana'),
+    { start: 1, end: 2, side: 'A', ml: null, note: 'oi', by: 'Ana', byUid: 'uid-ana', switched: true, last: 'D' });
+  const semLast = legacyToFeed({ start: 1, end: null, side: 'M', ml: 90, note: '', by: 'Pedro', switched: false }, 'u');
+  assert.equal(semLast.last, null);
+  assert.equal(semLast.ml, 90);
 });

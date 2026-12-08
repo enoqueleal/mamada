@@ -27,11 +27,36 @@
     Entrar com Google
   </button>
   <button class="manual" id="bOther" hidden>Usar outra conta</button>
+  <a class="manual" id="gPriv" href="privacidade.html" hidden>Privacidade</a>
 </section>
 
-<div class="wrap" id="app">
+<section class="screen" id="welcome" hidden>
+  <p class="notice" id="wNotice" hidden></p>
+  <form class="f card" id="wFrm" novalidate>
+    <h2>Vamos criar o diário do seu bebê</h2>
+    <label>Nome do bebê<input id="wBaby" maxlength="40" autocomplete="off"></label>
+    <label>Data de nascimento<input type="date" id="wBirth"></label>
+    <label>Sexo<select id="wSex">
+      <option value="F">Menina</option><option value="M">Menino</option><option value="" selected>Prefiro não informar</option></select></label>
+    <label>Seu nome<input id="wName" maxlength="40" autocomplete="given-name"></label>
+    <p class="err" id="wErr" aria-live="polite"></p>
+    <button type="submit" class="prim">Criar diário</button>
+  </form>
+  <p class="hint">Recebeu um convite? Abra o link que enviaram para você.</p>
+  <button class="manual" id="wOther">Usar outra conta</button>
+</section>
+
+<section class="gate" id="invite" hidden>
+  <img src="icons/icon-192.png" alt="">
+  <h1 id="iTitle">Convite</h1>
+  <p id="iMsg" aria-live="polite"></p>
+  <button class="prim big" id="iAccept" hidden>Aceitar convite</button>
+  <button class="manual" id="iLater">Agora não</button>
+</section>
+
+<div class="wrap" id="app" hidden>
   <header>
-    <h1>Diário de Mamadas</h1>
+    <div class="baby"><h1 id="hBaby">Diário de Mamadas</h1><div class="age" id="hAge"></div></div>
     <div class="hr">
       <span class="sync"><span class="dot" id="dot"></span><span id="syncTxt">…</span></span>
       <button class="gear" id="bGear" aria-label="Ajustes">⚙︎</button>
@@ -93,20 +118,83 @@
   <form class="f" id="sFrm">
     <h2>Ajustes</h2>
     <div class="acct" id="sAcct"></div>
-    <label>Nome que aparece nos registros<input id="sName" maxlength="40" required></label>
+    <label>Nome que aparece nos registros
+      <span class="inline"><input id="sName" maxlength="40" required><button type="submit" class="prim">Salvar</button></span></label>
+    <div class="menu">
+      <button type="button" id="sBaby">Dados do bebê</button>
+      <button type="button" id="sPeople">Pessoas do diário</button>
+      <button type="button" id="sImport" hidden>Importar registros da versão anterior</button>
+      <button type="button" id="sExport">Exportar CSV</button>
+      <a href="privacidade.html">Privacidade</a>
+      <button type="button" class="out" id="sOut">Sair</button>
+    </div>
+    <div class="fbtns"><button type="button" class="btn2" id="sClose">Fechar</button></div>
+  </form>
+</dialog>
+
+<dialog id="baby">
+  <form class="f" id="bFrm" novalidate>
+    <h2>Dados do bebê</h2>
+    <label>Nome do bebê<input id="bName" maxlength="40" autocomplete="off"></label>
+    <label>Data de nascimento<input type="date" id="bBirth"></label>
+    <label>Sexo<select id="bSex">
+      <option value="F">Menina</option><option value="M">Menino</option><option value="">Prefiro não informar</option></select></label>
+    <p class="err" id="bErr" aria-live="polite"></p>
     <div class="fbtns">
-      <button type="button" class="del" id="sOut">Sair</button>
-      <button type="button" class="btn2" id="sExport">Exportar CSV</button>
+      <button type="button" class="del" id="bDelete">Excluir diário</button>
+      <button type="button" class="btn2" id="bCancel">Cancelar</button>
       <button type="submit" class="prim">Salvar</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="delDlg">
+  <form class="f" id="dFrm" novalidate>
+    <h2>Excluir diário</h2>
+    <p id="dText"></p>
+    <label><span id="dLblTxt"></span><input id="dName" autocomplete="off"></label>
+    <p class="err" id="dErr" aria-live="polite"></p>
+    <div class="fbtns">
+      <button type="button" class="btn2" id="dCancel">Cancelar</button>
+      <button type="submit" class="danger" id="dGo" disabled>Excluir para sempre</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="people">
+  <div class="f">
+    <h2>Pessoas do diário</h2>
+    <ul class="plist" id="pList"></ul>
+    <button type="button" class="prim" id="pInvite">Convidar pessoa</button>
+    <div id="pPend" hidden>
+      <h3>Convites pendentes</h3>
+      <ul class="plist" id="pInvites"></ul>
+    </div>
+    <div class="fbtns">
+      <button type="button" class="del" id="pLeave">Sair do diário</button>
+      <button type="button" class="btn2" id="pClose">Fechar</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="invDlg">
+  <div class="f">
+    <h2>Convite criado</h2>
+    <p>Envie o link para a pessoa. Ele vale por 7 dias e só pode ser usado uma vez.</p>
+    <input id="cLink" readonly aria-label="Link do convite">
+    <div class="fbtns">
+      <button type="button" class="btn2" id="cClose">Fechar</button>
+      <button type="button" class="btn2" id="cCopy">Copiar link</button>
+      <button type="button" class="prim" id="cShare">Compartilhar</button>
+    </div>
+  </div>
 </dialog>
 <div class="toast" id="toast"></div>
 
 <script type="module" src="js/main.js"></script>
 <script>
 // Se o SDK não carregar (ex.: primeira abertura sem internet), mostra um aviso em vez de tela vazia.
-setTimeout(()=>{const m=document.getElementById('gMsg');if(m&&m.textContent==='Carregando…'&&!document.body.classList.contains('in'))m.textContent='Não consegui carregar. Confira a internet e abra de novo.'},12000);
+setTimeout(()=>{const g=document.getElementById('gate'),m=document.getElementById('gMsg');if(m&&!g.hidden&&m.textContent==='Carregando…')m.textContent='Não consegui carregar. Confira a internet e abra de novo.'},12000);
 </script>
 </body>
 </html>

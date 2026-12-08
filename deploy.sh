@@ -44,7 +44,7 @@ done
 sed "s/__ALLOWED_EMAILS__/$EMAILS/" firestore.rules.template > firestore.rules
 printf '{ "projects": { "default": "%s" } }\n' "$FIREBASE_PROJECT" > .firebaserc
 
-echo "• Liberados: $EMAILS"
+echo "• Leitura da versão anterior liberada para: $EMAILS"
 echo "• Publicando no projeto $FIREBASE_PROJECT…"
 "${FB[@]}" deploy --project "$FIREBASE_PROJECT" --only hosting,firestore:rules
 
