@@ -168,3 +168,12 @@ export function babyError({babyName,birth,name},{withName=false,today=new Date()
   if(withName&&!String(name||'').trim())return 'Informe o seu nome';
   return '';
 }
+
+// Mudança do endereço antigo (…web.app / …firebaseapp.com) para o domínio do app: URL de destino ou null.
+// Mantém caminho, parâmetros e fragmento; acrescenta mudou=1 e o convite guardado no aparelho, se não estiver no endereço.
+export function moveTarget({host,domain,path='/',search='',hash='',invite=null}){
+  if(!domain||!/^[a-z0-9.-]+$/i.test(domain)||host===domain||!/\.(web\.app|firebaseapp\.com)$/.test(host))return null;
+  const p=new URLSearchParams(search);p.delete('mudou');p.set('mudou','1');
+  if(invite&&!p.has('convite'))p.set('convite',invite);
+  return 'https://'+domain+path+'?'+p.toString()+hash;
+}

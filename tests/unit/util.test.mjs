@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText, suggestedMilk, burpText, mlToday, daySummary, dayTitle, dayShort, dayRange, dayListTitle } from '../../web/js/util.js';
+import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText, suggestedMilk, burpText, mlToday, daySummary, dayTitle, dayShort, dayRange, dayListTitle, moveTarget } from '../../web/js/util.js';
 
 const MIN = 60000;
 const at = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
@@ -195,4 +195,28 @@ test('dayListTitle', () => {
   const now = at(2026, 12, 9, 15);
   assert.equal(dayListTitle(at(2026, 12, 8, 12), now), 'Mamadas de ontem');
   assert.equal(dayListTitle(at(2026, 12, 3, 12), now), 'Mamadas de quinta, 3 de dez.');
+});
+
+test('moveTarget: endereço antigo leva ao domínio do app', () => {
+  const D = 'web.babyevolution.app', old = 'mamadas-67dc5.web.app';
+  assert.equal(moveTarget({ host: old, domain: D, path: '/', search: '' }), 'https://web.babyevolution.app/?mudou=1');
+  assert.equal(moveTarget({ host: 'mamadas-67dc5.firebaseapp.com', domain: D }), 'https://web.babyevolution.app/?mudou=1');
+  // atalho do ícone e fragmento
+  assert.equal(moveTarget({ host: old, domain: D, path: '/', search: '?acao=mamadeira', hash: '#x' }),
+    'https://web.babyevolution.app/?acao=mamadeira&mudou=1#x');
+  // convite guardado no aparelho, quando não está no endereço
+  assert.equal(moveTarget({ host: old, domain: D, invite: 'ABC123' }), 'https://web.babyevolution.app/?mudou=1&convite=ABC123');
+  assert.equal(moveTarget({ host: old, domain: D, search: '?convite=XYZ', invite: 'ABC123' }),
+    'https://web.babyevolution.app/?convite=XYZ&mudou=1');
+  // página de privacidade
+  assert.equal(moveTarget({ host: old, domain: D, path: '/privacidade.html' }), 'https://web.babyevolution.app/privacidade.html?mudou=1');
+});
+
+test('moveTarget: quando não muda', () => {
+  const D = 'web.babyevolution.app';
+  assert.equal(moveTarget({ host: 'mamadas-67dc5.web.app', domain: null }), null);   // sem APP_DOMAIN
+  assert.equal(moveTarget({ host: D, domain: D }), null);                             // já no domínio
+  assert.equal(moveTarget({ host: 'localhost', domain: D }), null);                   // emuladores
+  assert.equal(moveTarget({ host: '127.0.0.1', domain: D }), null);
+  assert.equal(moveTarget({ host: 'mamadas-67dc5.web.app', domain: 'evil.com/x?' }), null);   // domínio malformado
 });

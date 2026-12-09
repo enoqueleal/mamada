@@ -4,18 +4,20 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Configuração: variável de ambiente (GitHub Actions) ou config.env (uso local).
+# Configuração: variáveis de ambiente (GitHub Actions) ou config.env (uso local); o ambiente tem prioridade.
 FIREBASE_PROJECT="${FIREBASE_PROJECT:-}"
-if [[ -z "$FIREBASE_PROJECT" ]]; then
-  if [[ ! -f config.env ]]; then
-    cp config.example.env config.env
-    echo "Criei config.env. Preencha FIREBASE_PROJECT e rode de novo."
-    exit 1
-  fi
+APP_DOMAIN_SET="${APP_DOMAIN+x}"; APP_DOMAIN="${APP_DOMAIN:-}"
+if [[ -z "$FIREBASE_PROJECT" && ! -f config.env ]]; then
+  cp config.example.env config.env
+  echo "Criei config.env. Preencha FIREBASE_PROJECT e rode de novo."
+  exit 1
+fi
+if [[ -f config.env ]]; then
   # Lê config.env (KEY=valor), aceitando espaços e aspas.
   while IFS='=' read -r k v || [[ -n "$k" ]]; do
-    k="$(echo "$k" | tr -d '[:space:]')"; v="${v%$'\r'}"; v="${v//\"/}"; v="${v//\'/}"
-    [[ "$k" == FIREBASE_PROJECT ]] && FIREBASE_PROJECT="$(echo "$v" | tr -d '[:space:]')"
+    k="$(echo "$k" | tr -d '[:space:]')"; v="${v%$'\r'}"; v="${v//\"/}"; v="${v//\'/}"; v="$(echo "$v" | tr -d '[:space:]')"
+    if [[ "$k" == FIREBASE_PROJECT && -z "$FIREBASE_PROJECT" ]]; then FIREBASE_PROJECT="$v"; fi
+    if [[ "$k" == APP_DOMAIN && -z "$APP_DOMAIN_SET" ]]; then APP_DOMAIN="$v"; fi
   done < config.env
 fi
 : "${FIREBASE_PROJECT:?Defina FIREBASE_PROJECT}"
@@ -29,13 +31,21 @@ else echo "Instale o Node.js (https://nodejs.org) ou o Firebase CLI: npm i -g fi
 cp firestore.rules.template firestore.rules
 printf '{ "projects": { "default": "%s" } }\n' "$FIREBASE_PROJECT" > .firebaserc
 
-echo "• Publicando no projeto $FIREBASE_PROJECT…"
+# Domínio próprio do app (opcional): o app lê web/site.json e leva quem abre o …web.app para ele.
+if [[ -n "$APP_DOMAIN" ]]; then
+  [[ "$APP_DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "APP_DOMAIN inválido: $APP_DOMAIN (ex.: web.babyevolution.app)"; exit 1; }
+  printf '{"domain":"%s"}\n' "$APP_DOMAIN" > web/site.json; APP_URL="https://$APP_DOMAIN"
+else
+  printf '{"domain":null}\n' > web/site.json; APP_URL="https://$FIREBASE_PROJECT.web.app"
+fi
+
+echo "• Publicando no projeto ${FIREBASE_PROJECT}…"
 "${FB[@]}" deploy --project "$FIREBASE_PROJECT" --only hosting,firestore:rules
 
 cat <<EOF
 
 Pronto!
-  App: https://$FIREBASE_PROJECT.web.app
+  App: $APP_URL
 
 Abra no celular, toque em "Entrar com Google" e adicione à tela de início.
 EOF

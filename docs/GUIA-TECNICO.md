@@ -8,7 +8,7 @@ O app é um PWA sem servidor próprio. Ele usa só serviços do Firebase, e o pl
 
 | Serviço | Papel |
 |---|---|
-| **Firebase Hosting** | Hospeda o app com HTTPS, em `https://ID-DO-PROJETO.web.app`. |
+| **Firebase Hosting** | Hospeda o app com HTTPS, em `https://ID-DO-PROJETO.web.app` ou num domínio próprio (seção 4). |
 | **Cloud Firestore** | Guarda os dados e sincroniza em tempo real entre os aparelhos. Funciona offline e envia o que ficou pendente quando a internet volta. |
 | **Firebase Authentication** | Login com Google. Qualquer conta entra; as regras de segurança do Firestore só deixam cada pessoa ler e gravar o diário de que participa. |
 | **Google Analytics** | Estatísticas de uso do app, lidas da configuração do Firebase. |
@@ -62,10 +62,26 @@ A autenticação não usa chave (Workload Identity Federation): o GitHub troca u
    | Variable | `FIREBASE_PROJECT` | ID do projeto |
    | Variable | `WIF_PROVIDER` | mostrado pelo script (`projects/…/providers/github`) |
    | Variable | `WIF_SERVICE_ACCOUNT` | `github-deploy@ID-DO-PROJETO.iam.gserviceaccount.com` |
+   | Variable (opcional) | `APP_DOMAIN` | domínio próprio do app, ex.: `web.babyevolution.app` (seção 4) |
 
 4. Faça um push na `main`, ou abra **Actions → Deploy → Run workflow**.
 
 No GitHub o `config.env` não é usado. Quem configurou o deploy antes de 2026-12 pode apagar o secret `ALLOWED_EMAILS`, que não é mais lido.
+
+## 4. Domínio próprio (opcional)
+
+O app pode responder num domínio próprio, como `web.babyevolution.app`, em vez do `ID-DO-PROJETO.web.app`. Com `APP_DOMAIN` definido, quem abre o endereço `…web.app` (inclusive pelo ícone instalado ou por um convite antigo) é levado ao domínio, com o mesmo caminho e o convite, e vê "O Baby Evolution mudou de endereço. Entre de novo com o Google para continuar.". Antes de sair, o app espera os registros feitos sem internet serem enviados; sem internet, ele fica no endereço antigo e tenta de novo na próxima abertura. Os convites passam a sair com o domínio.
+
+Siga a ordem: o domínio precisa estar funcionando **antes** de definir `APP_DOMAIN`, senão as pessoas seriam levadas a um endereço quebrado.
+
+1. **DNS (exemplo com o Cloudflare).** Em **DNS → Records** do domínio, apague registros A, AAAA ou CNAME que já existam para o subdomínio (e para a raiz, se for redirecioná-la). Se houver registros CAA, eles precisam permitir `letsencrypt.org` e `pki.goog`.
+2. **Firebase → Hosting → Adicionar domínio personalizado:** informe o subdomínio (ex.: `web.babyevolution.app`) e crie no DNS os registros que o Firebase mostrar (TXT e A). **No Cloudflare, deixe esses registros em "DNS only" (nuvem cinza)**: com o proxy (nuvem laranja), o Firebase não emite o certificado e o domínio fica em "Pendente". Espere o status "Conectado" (até 24 h).
+3. **Raiz (opcional):** adicione também o domínio raiz (ex.: `babyevolution.app`) com a opção de redirecionar para o subdomínio, com os mesmos cuidados no DNS.
+4. **Login:** em **Authentication → Configurações → Domínios autorizados**, adicione o subdomínio. No [Google Cloud → Credenciais](https://console.cloud.google.com/apis/credentials), no cliente **"Web client (auto created by Google Service)"**, adicione a origem `https://SUBDOMINIO` e a URI `https://SUBDOMINIO/__/auth/handler`.
+5. **Teste** o subdomínio direto, no computador e nos celulares: abrir, entrar com o Google, registrar.
+6. **Ligue a mudança:** defina `APP_DOMAIN` (no `config.env` ou na variável do GitHub) e publique. Para desligar, esvazie `APP_DOMAIN` e publique de novo.
+
+O deploy grava o domínio em `web/site.json` (gerado, fora do repositório), que o app lê ao abrir.
 
 ## Quem tem acesso
 
@@ -127,13 +143,14 @@ Sobe os emuladores do Auth, do Firestore e do Hosting (projeto de demonstração
 deploy.sh                       gera as regras e publica (hosting + regras); usado também pelo CI
 .github/workflows/deploy.yml    deploy automático a cada push na main
 scripts/setup-github-deploy.sh  configuração única do acesso sem chave GitHub → Google
-config.example.env              modelo do config.env (projeto e e-mails liberados)
+config.example.env              modelo do config.env (projeto e domínio próprio)
 firestore.rules.template        regras de segurança; a lista de e-mails é preenchida no deploy
 firebase.json                   configuração do Hosting e do Firestore
 web/index.html                  a marcação do app
 web/app.css                     os estilos
 web/js/                         o código do app em módulos ES, sem build (SDK do Firebase 13.2.0 via CDN, só em firebase.js)
 web/privacidade.html            página de privacidade (abre sem login)
+web/site.json                   domínio do app, gerado pelo deploy a partir de APP_DOMAIN (fora do repositório)
 web/sw.js                       service worker (o app abre sem internet)
 web/manifest.webmanifest        manifesto do PWA
 web/icons/                      ícones
@@ -147,10 +164,12 @@ scripts/test-rules.mjs          gera as regras de teste com e-mails fictícios
 
 | Sintoma | Solução |
 |---|---|
-| "Este endereço não está autorizado" | Em **Authentication → Configurações → Domínios autorizados**, confira se `ID-DO-PROJETO.web.app` está na lista. |
-| O login no iPhone volta para a tela inicial sem entrar | Falta o passo 1.5 (URI `…web.app/__/auth/handler`). |
+| "Este endereço não está autorizado" | Em **Authentication → Configurações → Domínios autorizados**, confira se `ID-DO-PROJETO.web.app` (e o domínio próprio, se houver) está na lista. |
+| O login no iPhone volta para a tela inicial sem entrar | Falta o passo 1.5 (URI `…web.app/__/auth/handler`) ou, no domínio próprio, a URI `https://SUBDOMINIO/__/auth/handler` (seção 4, passo 4). |
+| Domínio próprio preso em "Pendente" no Hosting | No Cloudflare, os registros do Firebase precisam estar em "DNS only" (nuvem cinza); confira também registros antigos e CAA (seção 4, passo 1). |
+| O endereço antigo não leva ao domínio próprio | Confira `APP_DOMAIN` e se o deploy publicou `site.json` com o domínio. Sem internet, ou com registros ainda não enviados, o app fica no endereço antigo de propósito. |
 | "Você não faz mais parte do diário de…" | A pessoa foi removida, ou o diário foi excluído. Quem criou o diário pode mandar um convite novo. |
 | Actions: "Permission denied" ou "unauthorized_client" na autenticação | Confira as variáveis `WIF_*` e se o repositório e a branch são os passados ao script. Logo após a configuração, espere alguns minutos e rode de novo. |
 | Actions: erro 403 no deploy | Rode o `setup-github-deploy.sh` de novo; ele reaplica as permissões. |
 | Actions: falha no passo "Testes" | Rode `npm test` no computador para ver qual teste falhou. |
-| "Não consegui carregar a configuração" | Falta o passo 1.4 (registrar o app Web), ou o app foi aberto fora do `web.app`. |
+| "Não consegui carregar a configuração" | Falta o passo 1.4 (registrar o app Web), ou o app foi aberto num endereço que não é do Firebase Hosting. |

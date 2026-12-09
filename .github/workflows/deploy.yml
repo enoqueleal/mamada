@@ -2,7 +2,7 @@
 # Autenticação sem chave (Workload Identity Federation): veja scripts/setup-github-deploy.sh.
 #
 # Configure em Settings → Secrets and variables → Actions:
-#   Variables: FIREBASE_PROJECT, WIF_PROVIDER, WIF_SERVICE_ACCOUNT
+#   Variables: FIREBASE_PROJECT, WIF_PROVIDER, WIF_SERVICE_ACCOUNT (e, opcional, APP_DOMAIN)
 name: Deploy
 
 on:
@@ -66,9 +66,12 @@ jobs:
       - name: Deploy (hosting + regras do Firestore)
         env:
           FIREBASE_PROJECT: ${{ vars.FIREBASE_PROJECT }}
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}   # opcional: domínio próprio do app
           FIREBASE_TOOLS_VERSION: "15"
         run: ./deploy.sh
 
       - name: Resumo
         if: success()
-        run: echo "Publicado em https://${{ vars.FIREBASE_PROJECT }}.web.app" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          APP_URL: ${{ vars.APP_DOMAIN && format('https://{0}', vars.APP_DOMAIN) || format('https://{0}.web.app', vars.FIREBASE_PROJECT) }}
+        run: echo "Publicado em $APP_URL" >> "$GITHUB_STEP_SUMMARY"

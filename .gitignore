@@ -7,3 +7,4 @@ gha-creds-*.json
 node_modules/
 tests/rules/firestore.test.rules
 firestore-debug.log
+web/site.json

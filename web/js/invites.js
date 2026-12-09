@@ -1,5 +1,5 @@
 // Convites por link: guardar o código, mostrar e aceitar o convite, criar, compartilhar e listar pendentes.
-import { db, doc, getDoc, getDocs, getDocFromServer, deleteDoc, runTransaction, query, where, track } from './firebase.js';
+import { siteDomain, db, doc, getDoc, getDocs, getDocFromServer, deleteDoc, runTransaction, query, where, track } from './firebase.js';
 import { $, store, toast, show, screen } from './ui.js';
 import { S, nav, refs, isOwner } from './state.js';
 import { needsServer, server, OFFLINE } from './online.js';
@@ -91,7 +91,7 @@ async function createInvite(){
   }catch(e){toast('Não foi possível criar o convite');return}
   finally{b.disabled=false}
   track('invite_created');
-  link=location.origin+'/?convite='+ref.id;
+  link=(siteDomain?'https://'+siteDomain:location.origin)+'/?convite='+ref.id;
   $('cTitle').textContent='Convite para o diário de '+S.family.babyName;
   $('cValid').textContent='Vale até '+ddmm(now+INVITE_TTL)+' · uso único';
   show($('invDlg'));loadPending();

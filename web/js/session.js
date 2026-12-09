@@ -8,6 +8,8 @@ import { pendingInvite } from './invites.js';
 
 const TXT_IN='Registre as mamadas e o crescimento do seu bebê e acompanhe junto com quem cuida dele.';
 const TXT_INVITE='Você recebeu um convite para acompanhar um bebê no Baby Evolution. Entre com o Google para aceitar.';
+const TXT_MOVED='O Baby Evolution mudou de endereço. Entre de novo com o Google para continuar.';
+const TXT_REINSTALL=' Depois, instale de novo pelo menu ☰ → Instalar o app.';
 const NO_NET_FIRST='Sem internet. Conecte-se para abrir o diário pela primeira vez neste aparelho.';
 const BABY_KEY='mamadas.baby';   // nome do bebê da última leitura, para o aviso de perda de acesso
 
@@ -19,7 +21,15 @@ function loginError(e){const c=e&&e.code||'';
   if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return 'Login cancelado.';
   if(c==='auth/network-request-failed')return 'Sem internet para entrar. Tente de novo quando conectar.';
   return 'Não foi possível entrar ('+c+').'}
-const gateIn=msg=>gate(msg||(pendingInvite()?TXT_INVITE:TXT_IN),{login:true,privacy:true});
+// ?mudou=1: chegada pelo endereço antigo. Tira do endereço e lembra só nesta abertura, até o login.
+let moved=false;
+export function captureMoved(){
+  const p=new URLSearchParams(location.search);if(!p.has('mudou'))return;
+  moved=true;p.delete('mudou');const q=p.toString();
+  history.replaceState(history.state,'',location.pathname+(q?'?'+q:'')+location.hash);
+}
+const movedText=()=>TXT_MOVED+(matchMedia('(pointer: coarse)').matches?TXT_REINSTALL:'');
+const gateIn=msg=>gate(msg||(pendingInvite()?TXT_INVITE:moved?movedText():TXT_IN),{login:true,privacy:true});
 async function login(){
   const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
   gate('Abrindo o Google…');
@@ -36,6 +46,7 @@ export function initSession(){
   onAuthStateChanged(auth,u=>{
     nav.closeDiary();S.user=u;S.profile=null;
     if(!u){gateIn();return}
+    moved=false;
     route();
   });
 }
