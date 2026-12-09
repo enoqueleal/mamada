@@ -40,7 +40,7 @@ Os registros ficam guardados na nuvem do Google, e não em um servidor próprio.
 
 ## Como começar a usar
 
-1. Abra o endereço do app no celular.
+1. Abra [web.babyevolution.app](https://web.babyevolution.app) no celular.
 2. Toque em **Entrar com Google** e escolha a sua conta.
 3. Crie o diário do bebê: nome, data de nascimento e, se quiser, o sexo.
 4. Convide quem cuida do bebê no menu **☰ → Pessoas do diário → Convidar pessoa** e toque em **Compartilhar**. Quem recebe o link abre, entra com o Google e toca em **Aceitar convite**.
