@@ -3,9 +3,9 @@
 import { db, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch, track } from './firebase.js';
 import { $, store, toast, show, hide, buzz, initChoice, getChoice, setChoice } from './ui.js';
 import { S, nav, refs, myName } from './state.js';
-import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide, MILK, suggestedMilk, burpText } from './util.js';
+import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide, MILK, suggestedMilk, burpText, mlToday } from './util.js';
 
-let feeds=[],now=null,editId=null,unsubs=[],loaded=false,onLoad=[];
+let feeds=[],now=null,editId=null,editFeed=null,unsubs=[],loaded=false,onLoad=[];
 // Executa fn quando as mamadas do diário aberto chegarem (do servidor ou do aparelho).
 export function whenLoaded(fn){if(loaded)fn();else onLoad.push(fn)}
 
@@ -89,6 +89,8 @@ function renderToday(){
   const tk=dayKey(Date.now()),td=feeds.filter(f=>dayKey(f.start)===tk);
   $('kN').textContent=td.length;
   $('kT').textContent=dur(td.filter(f=>f.side!=='M'&&f.end).reduce((a,f)=>a+(f.end-f.start),0));
+  const ml=mlToday(feeds);$('kM').textContent=ml.total+' ml';
+  $('kMs').hidden=!(ml.breast&&ml.formula);$('kMs').textContent=ml.breast+' materno · '+ml.formula+' fórmula';
   const rec=feeds.filter(f=>Date.now()-f.start<864e5).map(f=>f.start).sort((a,b)=>a-b);
   $('kI').textContent=rec.length>1?dur((rec[rec.length-1]-rec[0])/(rec.length-1)):'—';
   const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
@@ -98,21 +100,49 @@ function renderToday(){
 }
 export function renderEmpty(){if(!feeds.length)renderHist()}
 const SKELETON='<div class="skel" aria-hidden="true">'+'<div class="row"><i></i><i></i></div>'.repeat(4)+'</div>';
-function renderHist(){
-  if(!loaded){$('hist').innerHTML=SKELETON;return}
-  if(!feeds.length){$('hist').innerHTML='<p class="empty">'+esc('As mamadas de '+(S.family?S.family.babyName:'seu bebê')+' aparecem aqui.')+'</p>';return}
+// Linhas agrupadas por dia: as `count` primeiras de `list`; a seguinte (se houver) só calcula o "+após a anterior".
+function rowsHtml(list,count){
   let html='',cur='';
-  feeds.slice(0,300).forEach((f,i)=>{
+  list.slice(0,count).forEach((f,i)=>{
     const k=dayKey(f.start);if(k!==cur){cur=k;html+='<h3>'+esc(dayName(f.start))+'</h3>'}
-    const prev=feeds[i+1];
+    const prev=list[i+1];
     const bits=[f.end&&f.side!=='M'?dur(f.end-f.start):'',f.ml?esc(f.ml)+' ml':'',f.side==='M'&&MILK[f.milk]?MILK[f.milk]:'',
       prev?'+'+dur(f.start-prev.start)+' após a anterior':'',esc(f.by)].filter(Boolean).join(' · ');
     const burp=burpText(f.burped),mk=burp?'<span class="mk'+(f.burped?'':' no')+'">'+burp+'</span>':'';
     html+='<div class="row"><div class="tm">'+hm(f.start)+'</div><div><span class="chip c'+esc(f.side)+'">'+esc(SIDES[f.side]||'?')+'</span><span class="meta">'+bits+'</span>'+mk
       +(f.note?'<div class="note">'+esc(f.note)+'</div>':'')+(f._p?'<div class="pend">aguardando envio</div>':'')
       +'</div><button class="edit" data-id="'+esc(f.id)+'" aria-label="Editar">✎</button></div>'});
-  $('hist').innerHTML=html;
+  return html;
 }
+// Tela principal: as 5 mais recentes; "Ver todas as mamadas" abre a folha Histórico.
+const RECENT=5;
+function renderHist(){
+  $('bAll').hidden=!loaded||feeds.length<=RECENT;
+  if(!loaded){$('hist').innerHTML=SKELETON;return}
+  if(!feeds.length){$('hist').innerHTML='<p class="empty">'+esc('As mamadas de '+(S.family?S.family.babyName:'seu bebê')+' aparecem aqui.')+'</p>';return}
+  $('hist').innerHTML=rowsHtml(feeds,RECENT);
+}
+
+/* ---------- folha Histórico: escuta própria, 30 por vez (+1 para o "após a anterior"), só enquanto aberta ---------- */
+const PAGE=30;
+let all=[],shown=0,unsubAll=null;
+function listenAll(){
+  if(unsubAll)unsubAll();
+  const q=query(refs.feeds(),orderBy('start','desc'),limit(shown+1));
+  unsubAll=onSnapshot(q,{includeMetadataChanges:true},s=>{
+    all=s.docs.map(d=>({id:d.id,...d.data(),_p:d.metadata.hasPendingWrites})).filter(f=>typeof f.start==='number');
+    renderAll();
+  },()=>{});
+}
+function renderAll(){
+  $('histAll').innerHTML=all.length?rowsHtml(all,shown):'<p class="empty">'+esc('As mamadas de '+(S.family?S.family.babyName:'seu bebê')+' aparecem aqui.')+'</p>';
+  $('bMore').hidden=all.length<=shown;
+}
+function openAll(){
+  shown=PAGE;all=feeds.slice(0,PAGE+1);renderAll();   // mostra na hora o que já está na tela; a escuta completa em seguida
+  show($('histDlg'));listenAll();
+}
+function closeAll(){if(unsubAll){unsubAll();unsubAll=null}all=[]}
 
 /* ---------- ações ---------- */
 function syncFields(){const m=$('fSide').value==='M';$('lMl').style.display=m?'':'none';$('lMilk').style.display=m?'':'none';$('lDur').style.display=m?'none':'';
@@ -128,7 +158,7 @@ export function openForm(f,side){
   $('fDur').value=f?(f.end?Math.round((f.end-f.start)/60000):''):15;
   $('fMl').value=f&&f.ml?f.ml:'';$('fNote').value=f?f.note||'':'';
   setChoice($('fBurp'),f?f.burped:null);setChoice($('fMilk'),f&&f.side==='M'?f.milk:null);
-  $('fDel').style.display=f?'':'none';
+  $('fDel').style.display=f?'':'none';editFeed=f||null;
   syncFields();show($('dlg'));
 }
 
@@ -150,17 +180,21 @@ export function initFeeds(){
       setNow(copy);toast('Cronômetro retomado')}})});
   $('bManual').addEventListener('click',()=>openForm(null,suggestedSide()));
   $('hist').addEventListener('click',e=>{const b=e.target.closest('.edit');if(b)openForm(feeds.find(f=>f.id===b.dataset.id))});
+  $('histAll').addEventListener('click',e=>{const b=e.target.closest('.edit');if(b)openForm(all.find(f=>f.id===b.dataset.id))});
+  $('bAll').addEventListener('click',openAll);
+  $('bMore').addEventListener('click',()=>{shown+=PAGE;renderAll();listenAll()});
+  $('histDlg').addEventListener('close',closeAll);
 
   $('fSide').addEventListener('change',syncFields);
   $('fCancel').addEventListener('click',()=>hide($('dlg')));
   // Apagar age na hora; "Desfazer" grava de novo com o mesmo id e os mesmos dados.
-  $('fDel').addEventListener('click',()=>{const id=editId,f=feeds.find(x=>x.id===id);if(!f)return;
+  $('fDel').addEventListener('click',()=>{const id=editId,f=editFeed;if(!f)return;
     const copy=feedData(f);hide($('dlg'));delFeed(id);
     toast('Registro apagado',{label:'Desfazer',action:()=>{putFeed(id,copy);toast('Registro restaurado')}})});
   $('frm').addEventListener('submit',e=>{e.preventDefault();
     const start=new Date($('fStart').value).getTime();if(!start){toast('Informe o horário');return}
     const side=$('fSide').value,m=side==='M',d=parseInt($('fDur').value,10),ml=parseInt($('fMl').value,10);
-    const old=editId?feeds.find(f=>f.id===editId):null;
+    const old=editId?editFeed:null;
     const milk=m?getChoice($('fMilk')):null;
     if(m&&!milk&&!old){$('fErr').textContent='Escolha o tipo de leite';return}
     // Mantém o lado final de uma mamada com troca se o tipo continuar "os dois lados".

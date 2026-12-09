@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText, suggestedMilk, burpText } from '../../web/js/util.js';
+import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText, suggestedMilk, burpText, mlToday } from '../../web/js/util.js';
 
 const MIN = 60000;
 const at = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
@@ -62,6 +62,19 @@ test('feedData: arrotou com três estados e leite só na mamadeira', () => {
   assert.equal(burpText(true), 'arrotou');
   assert.equal(burpText(false), 'não arrotou');
   assert.equal(burpText(null), '');
+});
+
+test('ml do dia: só mamadeiras de hoje, com divisão por leite', () => {
+  const now = at(2026, 12, 9, 15, 0);
+  const feeds = [
+    { start: at(2026, 12, 9, 14, 0), side: 'M', ml: 90, milk: 'formula' },
+    { start: at(2026, 12, 9, 10, 0), side: 'E', ml: null },
+    { start: at(2026, 12, 9, 8, 0), side: 'M', ml: 60, milk: 'breast' },
+    { start: at(2026, 12, 9, 0, 0), side: 'M', ml: 30, milk: null },          // meia-noite: conta, sem tipo
+    { start: at(2026, 12, 8, 23, 30), side: 'M', ml: 120, milk: 'breast' },  // ontem: não conta
+  ];
+  assert.deepEqual(mlToday(feeds, now), { total: 180, breast: 60, formula: 90 });
+  assert.deepEqual(mlToday([], now), { total: 0, breast: 0, formula: 0 });
 });
 
 test('leite sugerido: a mamadeira mais recente com tipo', () => {

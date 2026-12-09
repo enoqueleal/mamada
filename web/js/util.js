@@ -22,6 +22,13 @@ export const feedData=o=>({start:o.start,end:o.end??null,side:o.side,ml:o.ml??nu
 export const MILK={breast:'leite materno',formula:'fórmula'};
 // Leite sugerido para uma mamadeira nova: o da mamadeira mais recente que tenha o tipo informado.
 export const suggestedMilk=feeds=>{const f=feeds.find(x=>x.side==='M'&&MILK[x.milk]);return f?f.milk:null};
+// ml de mamadeira do dia (da meia-noite até agora), com a divisão por leite (as sem tipo entram só no total).
+export function mlToday(feeds,now=Date.now()){
+  const k=dayKey(now),r={total:0,breast:0,formula:0};
+  feeds.forEach(f=>{if(f.side!=='M'||!f.ml||dayKey(f.start)!==k||f.start>now)return;
+    r.total+=f.ml;if(f.milk==='breast'||f.milk==='formula')r[f.milk]+=f.ml});
+  return r;
+}
 export const burpText=b=>b===true?'arrotou':b===false?'não arrotou':'';
 // ID fixo pelo início do cronômetro: se os dois celulares encerrarem, gravam o mesmo registro (sem duplicar).
 export const timerId=start=>'t'+start;

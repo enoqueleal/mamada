@@ -14,7 +14,8 @@ Qualquer família pode usar: cada bebê tem o seu diário, e só as pessoas conv
 - **Anotar mamadas que já aconteceram**, como quando alguém esqueceu de marcar na hora.
 - **Escrever observações**, por exemplo "arrotou bem" ou "dormiu no fim".
 - **Ver o resumo do dia:** quantas mamadas, quanto tempo no peito e o intervalo médio entre elas.
-- **Ver o histórico**, separado por dia, e um gráfico com os últimos 7 dias.
+- **Ver as últimas mamadas** na tela e o histórico completo, separado por dia, em **Ver todas as mamadas**; e um gráfico com os últimos 7 dias.
+- **Resumo do dia:** mamadas, tempo no peito, ml na mamadeira (com a divisão entre leite materno e fórmula) e intervalo médio.
 - **Corrigir ou apagar** qualquer registro.
 - **Baixar tudo em uma planilha**, para guardar uma cópia ou mostrar ao pediatra.
 - **Ver a idade do bebê** no topo da tela, em semanas nos primeiros meses, como os pediatras costumam falar.

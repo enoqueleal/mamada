@@ -98,13 +98,15 @@
   <div class="today">
     <div class="kpi"><b id="kN">0</b><span>mamadas</span></div>
     <div class="kpi"><b id="kT">0 min</b><span>no peito</span></div>
+    <div class="kpi"><b id="kM">0 ml</b><span>na mamadeira</span><small id="kMs" hidden></small></div>
     <div class="kpi"><b id="kI">—</b><span>intervalo médio</span></div>
   </div>
   <div class="bars" id="bars" aria-label="Mamadas por dia, últimos 7 dias"></div>
   <div class="barl" id="barl"></div>
 
-  <h2 style="font-size:22px;margin-top:30px">Histórico</h2>
+  <h2 style="font-size:22px;margin-top:30px">Últimas mamadas</h2>
   <div class="hist" id="hist"></div>
+  <button class="btn2 wide more" id="bAll" hidden>Ver todas as mamadas</button>
 </div>
 
 <dialog id="drawer" tabindex="-1" autofocus class="drawer" aria-label="Menu">
@@ -155,6 +157,14 @@
     <p class="pill" id="kSum"></p>
     <h3 id="kBurpL">Arrotou?</h3>
     <div class="seg lg" id="kBurp" role="group" aria-labelledby="kBurpL"><button type="button" data-v="true">Sim</button><button type="button" data-v="false">Não</button></div>
+  </div>
+</dialog>
+
+<dialog id="histDlg" class="sheet full" tabindex="-1" autofocus>
+  <div class="sh"><h2>Histórico</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="f">
+    <div class="hist" id="histAll"></div>
+    <button type="button" class="btn2 wide" id="bMore" hidden>Mostrar mais</button>
   </div>
 </dialog>
 

@@ -1,6 +1,6 @@
 // Service worker: deixa o app abrir sem internet.
 // O Firestore guarda os dados offline sozinho (IndexedDB); aqui só cacheamos o app.
-const VERSION = 'mamadas-v2-8';
+const VERSION = 'mamadas-v2-9';
 const SHELL = ['./', 'index.html', 'privacidade.html', 'app.css', 'manifest.webmanifest', '/__/firebase/init.json',
   'js/main.js', 'js/firebase.js', 'js/util.js', 'js/ui.js', 'js/state.js', 'js/online.js', 'js/session.js',
   'js/family.js', 'js/invites.js', 'js/members.js', 'js/feeds.js', 'js/settings.js', 'js/shell.js',
