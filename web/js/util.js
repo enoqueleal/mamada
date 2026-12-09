@@ -49,6 +49,11 @@ export const ddmm = t => { const d = new Date(t); return pad(d.getDate()) + '/' 
 export const isIsoDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
 // Primeiro nome da conta Google, para o nome nos registros (1 a 40 caracteres).
 export const firstName = (displayName, email) => (String(displayName || email || '').trim().split(/[ @]/)[0] || 'Eu').slice(0, 40);
+export const brDate = iso => isIsoDate(iso) ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
+export const sexLabel = s => s === 'F' ? 'Menina' : s === 'M' ? 'Menino' : 'Não informado';
+export const initial = name => (String(name || '').trim()[0] || '?').toUpperCase();
+// ?acao= dos atalhos do ícone: 'registrar' ou 'mamadeira'; qualquer outro valor é ignorado.
+export const appAction = v => v === 'registrar' || v === 'mamadeira' ? v : null;
 export const sameName = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
 
 // Idade do bebê: dias na primeira semana, semanas e dias até 3 meses completos, depois meses e dias,

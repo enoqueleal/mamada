@@ -27,6 +27,8 @@ Qualquer família pode usar: cada bebê tem o seu diário, e só as pessoas conv
 - **Fica na tela inicial**, como um aplicativo comum. Não precisa de loja de aplicativos.
 - **Tem modo escuro**, que acompanha o ajuste do celular e cansa menos a vista nas mamadas da madrugada.
 - **Letras e botões grandes**, fáceis de tocar com uma mão só.
+- **Apagou sem querer?** Dá para desfazer por alguns segundos, tanto uma mamada apagada quanto um cronômetro cancelado.
+- **Tela acesa durante a mamada**, enquanto o cronômetro corre com o app aberto.
 
 ## Privacidade
 
@@ -39,10 +41,12 @@ Os registros ficam guardados na nuvem do Google, e não em um servidor próprio.
 1. Abra o endereço do app no celular.
 2. Toque em **Entrar com Google** e escolha a sua conta.
 3. Crie o diário do bebê: nome, data de nascimento e, se quiser, o sexo.
-4. Convide quem cuida do bebê em **⚙︎ → Pessoas do diário → Convidar pessoa** e envie o link. Quem recebe o link abre, entra com o Google e toca em **Aceitar convite**.
-5. Adicione o app à tela inicial:
-   - **iPhone:** no Safari, toque em Compartilhar e depois em **Adicionar à Tela de Início**.
-   - **Android:** no Chrome, abra o menu ⋮ e toque em **Instalar app**.
+4. Convide quem cuida do bebê no menu **☰ → Pessoas do diário → Convidar pessoa** e toque em **Compartilhar**. Quem recebe o link abre, entra com o Google e toca em **Aceitar convite**.
+5. Adicione o app à tela inicial pelo menu **☰ → Instalar o app**:
+   - **iPhone:** o app mostra os passos (no Safari, Compartilhar → **Adicionar à Tela de Início**).
+   - **Android:** o Chrome abre o pedido de instalação.
+
+No Android, pressionar o ícone do app mostra os atalhos **Registrar mamada** e **Mamadeira**.
 
 ## Para quem vai instalar ou manter o app
 

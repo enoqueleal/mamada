@@ -6,15 +6,18 @@ import { captureInvite, showInvite, initInvites } from './invites.js';
 import { initMembers, renderPeople } from './members.js';
 import { initFeeds, render, renderStatus } from './feeds.js';
 import { initSettings } from './settings.js';
+import { initShell, captureAction, runAction } from './shell.js';
 
 captureInvite();
-Object.assign(nav,{route,loadFamily,lostAccess,openDiary,closeDiary,welcome,invite:showInvite,membersChanged:renderPeople});
+captureAction();
+Object.assign(nav,{route,loadFamily,lostAccess,openDiary,closeDiary,welcome,invite:showInvite,membersChanged:renderPeople,diaryOpened:runAction});
 
 initFeeds();
 initFamily();
 initInvites();
 initMembers();
 initSettings();
+initShell();
 initSession();
 
 setInterval(()=>{if(S.familyId)renderStatus()},1000);

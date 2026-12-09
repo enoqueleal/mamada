@@ -1,9 +1,9 @@
-// Diário do bebê: criar, abrir (escutas de perda de acesso), cabeçalho, dados do bebê e exclusão.
+// Diário do bebê: criar, abrir (escutas de perda de acesso), cabeçalho, folha "Bebê" (consulta e edição) e exclusão.
 import { db, doc, collection, onSnapshot, runTransaction, updateDoc, writeBatch, getDocsFromServer, query, where, track } from './firebase.js';
-import { $, toast, show, hide, screen } from './ui.js';
+import { $, toast, show, hide, screen, isOpen } from './ui.js';
 import { S, nav, refs, isOwner } from './state.js';
 import { needsServer, server, OFFLINE } from './online.js';
-import { babyAge, babyError, isoDate, sameName, BATCH_SIZE } from './util.js';
+import { babyAge, babyError, isoDate, sameName, brDate, sexLabel, initial, BATCH_SIZE } from './util.js';
 import { rememberBaby, lostAccess, otherAccount } from './session.js';
 import { startFeeds, stopFeeds, renderEmpty } from './feeds.js';
 
@@ -48,13 +48,14 @@ export function openDiary(){
   unsubs.push(onSnapshot(refs.family(f),s=>{
     if(!s.exists()){if(!s.metadata.fromCache)lost();return}
     S.family=s.data();rememberBaby(f,S.family.babyName);renderHeader();renderEmpty();
+    if(isOpen($('babyView')))fillBabyView();
   },lost));
   unsubs.push(onSnapshot(refs.members(f),s=>{
     S.members=new Map(s.docs.map(d=>[d.id,d.data()]));
     if(!S.members.has(S.user.uid)){if(!s.metadata.fromCache)lost();return}
     nav.membersChanged&&nav.membersChanged();
   },lost));
-  startFeeds();
+  startFeeds();nav.diaryOpened&&nav.diaryOpened();
 }
 export function closeDiary(keepFamily=false){
   unsubs.forEach(u=>u());unsubs=[];stopFeeds();S.members=new Map();
@@ -67,11 +68,18 @@ export function renderHeader(){
   document.title=S.family.babyName+' · Diário de Mamadas';
 }
 
-/* ---------- dados do bebê (só a responsável) ---------- */
-export function openBaby(){
+/* ---------- bebê: consulta para todos, edição só para a responsável ---------- */
+function fillBabyView(){
+  const f=S.family;if(!f)return;
+  $('vAv').textContent=initial(f.babyName);$('vName').textContent=f.babyName;$('vAge').textContent=babyAge(f.babyBirthDate);
+  $('vBirth').textContent=brDate(f.babyBirthDate);$('vSex').textContent=sexLabel(f.babySex);
+  $('vEdit').hidden=!isOwner();
+}
+export function openBaby(opts){fillBabyView();show($('babyView'),opts)}
+function openBabyEdit(){
   if(!isOwner())return;
   $('bName').value=S.family.babyName;$('bBirth').value=S.family.babyBirthDate;$('bBirth').max=isoDate();
-  $('bSex').value=S.family.babySex||'';$('bErr').textContent='';show($('baby'));
+  $('bSex').value=S.family.babySex||'';$('bErr').textContent='';show($('baby'),{replace:true});
 }
 function saveBaby(e){
   e.preventDefault();
@@ -79,7 +87,8 @@ function saveBaby(e){
   const err=babyError(v);$('bErr').textContent=err;if(err)return;
   updateDoc(refs.family(),{babyName:v.babyName.slice(0,40),babyBirthDate:v.birth,babySex:sexValue($('bSex').value)})
     .catch(e=>toast(e&&e.code==='permission-denied'?'Sem permissão para salvar':'Não foi possível salvar'));
-  hide($('baby'));toast('Salvo');
+  S.family={...S.family,babyName:v.babyName.slice(0,40),babyBirthDate:v.birth,babySex:sexValue($('bSex').value)};
+  renderHeader();openBaby({replace:true});toast('Salvo');
 }
 
 /* ---------- excluir ---------- */
@@ -88,7 +97,7 @@ function openDelete(){
   $('dText').textContent='Isso apaga todas as mamadas e pessoas do diário de '+n+'. Não dá para desfazer.';
   $('dLblTxt').textContent='Digite '+n+' para confirmar';
   $('dName').value='';$('dErr').textContent='';$('dGo').disabled=true;
-  hide($('baby'));show($('delDlg'));
+  show($('delDlg'),{replace:true});
 }
 // Apaga em lotes; se a conexão cair, o que foi apagado é enviado depois e repetir continua do que sobrou.
 async function deleteAll(list){
@@ -123,7 +132,8 @@ export function initFamily(){
   $('wFrm').addEventListener('submit',createDiary);
   $('wOther').addEventListener('click',otherAccount);
   $('bFrm').addEventListener('submit',saveBaby);
-  $('bCancel').addEventListener('click',()=>hide($('baby')));
+  $('vEdit').addEventListener('click',openBabyEdit);
+  $('bCancel').addEventListener('click',()=>openBaby({replace:true}));
   $('bDelete').addEventListener('click',openDelete);
   $('dFrm').addEventListener('submit',deleteDiary);
   $('dCancel').addEventListener('click',()=>hide($('delDlg')));

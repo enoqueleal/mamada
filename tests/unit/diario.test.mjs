@@ -57,3 +57,16 @@ test('validação do perfil do bebê', () => {
   assert.equal(babyError({ ...ok, name: '' }, { withName: true, today: hoje }), 'Informe o seu nome');
   assert.equal(babyError({ ...ok, name: '' }, { today: hoje }), '');
 });
+
+test('bebê: data, sexo e inicial para a folha de consulta', async () => {
+  const { brDate, sexLabel, initial, appAction } = await import('../../web/js/util.js');
+  assert.equal(brDate('2026-10-01'), '01/10/2026');
+  assert.equal(brDate('x'), '');
+  assert.equal(sexLabel('F'), 'Menina');
+  assert.equal(sexLabel('M'), 'Menino');
+  assert.equal(sexLabel(null), 'Não informado');
+  assert.equal(initial(' helena'), 'H');
+  assert.equal(initial(''), '?');
+  assert.equal(appAction('mamadeira'), 'mamadeira');
+  assert.equal(appAction('iniciar'), null);
+});

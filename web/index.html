@@ -18,16 +18,31 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-baby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 14.5c1.6 1.4 4.4 1.4 6 0M9 10h.01M15 10h.01"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2c1.8.7 3 2.9 3 5.8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
 <section class="gate" id="gate">
   <img src="icons/icon-192.png" alt="">
   <h1>Diário de Mamadas</h1>
-  <p id="gMsg">Carregando…</p>
+  <p id="gMsg" data-loading="1"></p>
   <button class="gbtn" id="bLogin" hidden>
     <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
     Entrar com Google
   </button>
   <button class="manual" id="bOther" hidden>Usar outra conta</button>
-  <a class="manual" id="gPriv" href="privacidade.html" hidden>Privacidade</a>
+  <a class="manual" id="gPriv" href="privacidade.html" data-priv hidden>Privacidade</a>
 </section>
 
 <section class="screen" id="welcome" hidden>
@@ -56,11 +71,9 @@
 
 <div class="wrap" id="app" hidden>
   <header>
+    <button class="ib" id="bMenu" aria-label="Menu" aria-haspopup="dialog"><svg class="i"><use href="#i-menu"/></svg></button>
     <div class="baby"><h1 id="hBaby">Diário de Mamadas</h1><div class="age" id="hAge"></div></div>
-    <div class="hr">
-      <span class="sync"><span class="dot" id="dot"></span><span id="syncTxt">…</span></span>
-      <button class="gear" id="bGear" aria-label="Ajustes">⚙︎</button>
-    </div>
+    <span class="sync"><span class="dot" id="dot"></span><span id="syncTxt">…</span></span>
   </header>
 
   <section class="status" id="status" aria-live="polite">
@@ -91,12 +104,29 @@
   <div class="barl" id="barl"></div>
 
   <h2 style="font-size:22px;margin-top:30px">Histórico</h2>
-  <div class="hist" id="hist"><p class="empty">Carregando…</p></div>
+  <div class="hist" id="hist"></div>
 </div>
 
-<dialog id="dlg">
+<dialog id="drawer" tabindex="-1" autofocus class="drawer" aria-label="Menu">
+  <div class="dw">
+  <div class="dh"><span class="av" id="mAv"></span><div><b id="mBaby"></b><div class="age" id="mAge"></div></div></div>
+  <nav class="nav">
+    <button type="button" id="mBabyB"><svg class="i"><use href="#i-baby"/></svg>Bebê</button>
+    <button type="button" id="mPeople"><svg class="i"><use href="#i-people"/></svg>Pessoas do diário</button>
+    <button type="button" id="mExport"><svg class="i"><use href="#i-down"/></svg>Exportar CSV</button>
+    <button type="button" id="mSettings"><svg class="i"><use href="#i-sliders"/></svg>Ajustes</button>
+    <button type="button" id="mInstall" hidden><svg class="i"><use href="#i-install"/></svg>Instalar o app</button>
+    <button type="button" id="mPriv"><svg class="i"><use href="#i-shield"/></svg>Privacidade</button>
+  </nav>
+  <div class="df"><div class="acct" id="mAcct"></div>
+    <button type="button" class="out" id="mOut"><svg class="i"><use href="#i-out"/></svg>Sair</button>
+  </div>
+  </div>
+</dialog>
+
+<dialog id="dlg" tabindex="-1" autofocus class="sheet" data-keep>
+  <div class="sh"><h2 id="fTitle">Registrar mamada</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
   <form class="f" id="frm">
-    <h2 id="fTitle">Registrar mamada</h2>
     <label>Início<input type="datetime-local" id="fStart" required></label>
     <div class="two">
       <label>Tipo<select id="fSide">
@@ -114,42 +144,37 @@
   </form>
 </dialog>
 
-<dialog id="setup">
-  <form class="f" id="sFrm">
-    <h2>Ajustes</h2>
-    <div class="acct" id="sAcct"></div>
-    <label>Nome que aparece nos registros
-      <span class="inline"><input id="sName" maxlength="40" required><button type="submit" class="prim">Salvar</button></span></label>
-    <div class="menu">
-      <button type="button" id="sBaby">Dados do bebê</button>
-      <button type="button" id="sPeople">Pessoas do diário</button>
-      <button type="button" id="sExport">Exportar CSV</button>
-      <a href="privacidade.html">Privacidade</a>
-      <button type="button" class="out" id="sOut">Sair</button>
-    </div>
-    <div class="fbtns"><button type="button" class="btn2" id="sClose">Fechar</button></div>
-  </form>
+<dialog id="babyView" tabindex="-1" autofocus class="sheet">
+  <div class="sh"><h2>Bebê</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="f">
+    <div class="hero"><span class="av lg" id="vAv"></span><div><h3 id="vName"></h3><div class="age" id="vAge"></div></div></div>
+    <dl class="facts">
+      <div><dt>Nascimento</dt><dd id="vBirth"></dd></div>
+      <div><dt>Sexo</dt><dd id="vSex"></dd></div>
+    </dl>
+    <button type="button" class="btn2 wide" id="vEdit">Editar</button>
+  </div>
 </dialog>
 
-<dialog id="baby">
+<dialog id="baby" tabindex="-1" autofocus class="sheet" data-keep>
+  <div class="sh"><h2>Editar dados do bebê</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
   <form class="f" id="bFrm" novalidate>
-    <h2>Dados do bebê</h2>
     <label>Nome do bebê<input id="bName" maxlength="40" autocomplete="off"></label>
     <label>Data de nascimento<input type="date" id="bBirth"></label>
     <label>Sexo<select id="bSex">
       <option value="F">Menina</option><option value="M">Menino</option><option value="">Prefiro não informar</option></select></label>
     <p class="err" id="bErr" aria-live="polite"></p>
     <div class="fbtns">
-      <button type="button" class="del" id="bDelete">Excluir diário</button>
       <button type="button" class="btn2" id="bCancel">Cancelar</button>
       <button type="submit" class="prim">Salvar</button>
     </div>
+    <div class="zone"><button type="button" class="del" id="bDelete">Excluir diário</button></div>
   </form>
 </dialog>
 
-<dialog id="delDlg">
+<dialog id="delDlg" tabindex="-1" autofocus class="sheet" data-keep>
+  <div class="sh"><h2>Excluir diário</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
   <form class="f" id="dFrm" novalidate>
-    <h2>Excluir diário</h2>
     <p id="dText"></p>
     <label><span id="dLblTxt"></span><input id="dName" autocomplete="off"></label>
     <p class="err" id="dErr" aria-live="polite"></p>
@@ -160,43 +185,67 @@
   </form>
 </dialog>
 
-<dialog id="people">
+<dialog id="setup" tabindex="-1" autofocus class="sheet">
+  <div class="sh"><h2>Ajustes</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <form class="f" id="sFrm">
+    <div class="acct" id="sAcct"></div>
+    <label>Nome que aparece nos registros
+      <span class="inline"><input id="sName" maxlength="40" required><button type="submit" class="prim">Salvar</button></span></label>
+  </form>
+</dialog>
+
+<dialog id="people" tabindex="-1" autofocus class="sheet">
+  <div class="sh"><h2>Pessoas do diário</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f">
-    <h2>Pessoas do diário</h2>
     <ul class="plist" id="pList"></ul>
-    <button type="button" class="prim" id="pInvite">Convidar pessoa</button>
+    <button type="button" class="prim wide" id="pInvite"><svg class="i"><use href="#i-plus"/></svg>Convidar pessoa</button>
     <div id="pPend" hidden>
       <h3>Convites pendentes</h3>
       <ul class="plist" id="pInvites"></ul>
     </div>
-    <div class="fbtns">
-      <button type="button" class="del" id="pLeave">Sair do diário</button>
-      <button type="button" class="btn2" id="pClose">Fechar</button>
-    </div>
+    <div class="zone"><button type="button" class="del" id="pLeave">Sair do diário</button></div>
   </div>
 </dialog>
 
-<dialog id="invDlg">
-  <div class="f">
-    <h2>Convite criado</h2>
-    <p>Envie o link para a pessoa. Ele vale por 7 dias e só pode ser usado uma vez.</p>
-    <input id="cLink" readonly aria-label="Link do convite">
-    <div class="fbtns">
-      <button type="button" class="btn2" id="cClose">Fechar</button>
-      <button type="button" class="btn2" id="cCopy">Copiar link</button>
-      <button type="button" class="prim" id="cShare">Compartilhar</button>
-    </div>
+<dialog id="invDlg" tabindex="-1" autofocus class="sheet">
+  <div class="sh"><h2>Convite criado</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="f inv">
+    <span class="invic"><svg class="i"><use href="#i-mail"/></svg></span>
+    <h3 id="cTitle"></h3>
+    <p>Envie para a pessoa que vai acompanhar as mamadas com você.</p>
+    <p class="pill" id="cValid"></p>
+    <button type="button" class="prim wide" id="cShare"><svg class="i"><use href="#i-share"/></svg>Compartilhar</button>
+    <button type="button" class="btn2 wide" id="cCopy"><svg class="i"><use href="#i-copy"/></svg>Copiar link</button>
   </div>
 </dialog>
-<div class="toast" id="toast"></div>
+
+<dialog id="privDlg" tabindex="-1" autofocus class="sheet full">
+  <div class="sh"><h2>Privacidade</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="f doc" id="privBody"></div>
+</dialog>
+
+<dialog id="installDlg" tabindex="-1" autofocus class="sheet">
+  <div class="sh"><h2>Instalar o app</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="f">
+    <p>Com o app na Tela de Início, ele abre em tela cheia, como os outros aplicativos.</p>
+    <ol class="steps">
+      <li>Toque em <b>Compartilhar</b> <svg class="i"><use href="#i-share"/></svg> na barra do Safari.</li>
+      <li>Escolha <b>Adicionar à Tela de Início</b>.</li>
+      <li>Toque em <b>Adicionar</b>.</li>
+    </ol>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" popover="manual"><span id="toastMsg"></span><button type="button" id="toastAct" hidden></button></div>
+<div class="upd" id="upd" role="status" hidden><span>Nova versão disponível</span><button type="button" id="updGo">Atualizar</button></div>
 
 <script type="module" src="js/main.js"></script>
 <script>
-// Quando um service worker novo assume, recarrega uma vez: evita página nova com CSS/JS antigos do cache.
+// Service worker novo assumiu a página: oferece "Atualizar" (nunca recarrega sozinho, para não perder o que está sendo digitado).
 if('serviceWorker' in navigator&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  if(sessionStorage.getItem('mamadas.swReload'))return;sessionStorage.setItem('mamadas.swReload','1');location.reload()});
+  const u=document.getElementById('upd');u.hidden=false;document.getElementById('updGo').onclick=()=>location.reload()});
 // Se o SDK não carregar (ex.: primeira abertura sem internet), mostra um aviso em vez de tela vazia.
-setTimeout(()=>{const g=document.getElementById('gate'),m=document.getElementById('gMsg');if(m&&!g.hidden&&m.textContent==='Carregando…')m.textContent='Não consegui carregar. Confira a internet e abra de novo.'},12000);
+setTimeout(()=>{const g=document.getElementById('gate'),m=document.getElementById('gMsg');if(m&&!g.hidden&&m.dataset.loading)m.textContent='Não consegui carregar. Confira a internet e abra de novo.'},12000);
 </script>
 </body>
 </html>

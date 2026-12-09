@@ -1,6 +1,6 @@
 // Convites por link: guardar o código, mostrar e aceitar o convite, criar, compartilhar e listar pendentes.
 import { db, doc, getDoc, getDocs, getDocFromServer, deleteDoc, runTransaction, query, where, track } from './firebase.js';
-import { $, store, toast, show, hide, screen } from './ui.js';
+import { $, store, toast, show, screen } from './ui.js';
 import { S, nav, refs, isOwner } from './state.js';
 import { needsServer, server, OFFLINE } from './online.js';
 import { esc, ddmm, INVITE_TTL } from './util.js';
@@ -49,8 +49,8 @@ export async function showInvite(code){
   if(inv.expiresAt<=Date.now()){inviteMsg(title,'Este convite expirou. Peça um novo para quem convidou você.');return}
   const other=f&&f!==inv.familyId?await otherDiary(f):null;
   if(other){inviteMsg(title,other.owner
-    ?'Você é responsável pelo diário de '+other.name+'. Para aceitar este convite, exclua esse diário em Ajustes → Dados do bebê.'
-    :'Você já participa do diário de '+other.name+'. Para aceitar este convite, saia dele em Ajustes → Pessoas do diário.');return}
+    ?'Você é responsável pelo diário de '+other.name+'. Para aceitar este convite, exclua esse diário no menu ☰ → Bebê → Editar.'
+    :'Você já participa do diário de '+other.name+'. Para aceitar este convite, saia dele no menu ☰ → Pessoas do diário.');return}
   current={code,inv};
   inviteMsg(title,inv.createdByName+' convidou você para acompanhar as mamadas de '+baby+'.',true);
 }
@@ -92,11 +92,15 @@ async function createInvite(){
   finally{b.disabled=false}
   track('invite_created');
   link=location.origin+'/?convite='+ref.id;
-  $('cLink').value=link;show($('invDlg'));loadPending();
+  $('cTitle').textContent='Convite para o diário de '+S.family.babyName;
+  $('cValid').textContent='Vale até '+ddmm(now+INVITE_TTL)+' · uso único';
+  show($('invDlg'));loadPending();
 }
 async function copyLink(){
-  try{await navigator.clipboard.writeText(link)}
-  catch(e){$('cLink').select();try{document.execCommand('copy')}catch(_){}}
+  // A área de transferência pode ficar esperando permissão: depois de 1,5 s, usa a cópia pelo campo escondido.
+  try{await Promise.race([navigator.clipboard.writeText(link),new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo')),1500))])}
+  catch(e){const t=document.createElement('textarea');t.value=link;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';
+    $('invDlg').appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove()}
   toast('Link copiado');
 }
 async function share(){
@@ -128,7 +132,6 @@ export function initInvites(){
   $('pInvite').addEventListener('click',createInvite);
   $('cShare').addEventListener('click',share);
   $('cCopy').addEventListener('click',copyLink);
-  $('cClose').addEventListener('click',()=>hide($('invDlg')));
   $('pInvites').addEventListener('click',e=>{const b=e.target.closest('[data-inv]');if(!b)return;
     deleteDoc(refs.invite(b.dataset.inv)).catch(()=>{});b.closest('li').remove();
     if(!$('pInvites').children.length)$('pPend').hidden=true;

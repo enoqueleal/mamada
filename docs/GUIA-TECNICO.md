@@ -70,7 +70,7 @@ No GitHub o `config.env` não é usado. Quem configurou o deploy antes de 2026-1
 ## Quem tem acesso
 
 - **Qualquer conta Google** entra no app e cria o diário do seu bebê (um diário por conta).
-- **Convites:** quem criou o diário convida pelo app (**⚙︎ → Pessoas do diário → Convidar pessoa**). O link vale por 7 dias e só pode ser usado uma vez. Ela também remove pessoas pela mesma tela.
+- **Convites:** quem criou o diário convida pelo app (**☰ → Pessoas do diário → Convidar pessoa**). O link vale por 7 dias e só pode ser usado uma vez. Ela também remove pessoas pela mesma tela.
 - **Versão anterior:** as coleções `feeds` e `state/now` na raiz, da primeira versão, já foram importadas e ficaram sem acesso para todos. Para apagá-las de vez, use o console do Firebase (Firestore → coleção `feeds` → Excluir coleção, e o documento `state/now`).
 - As regras ficam em `firestore.rules.template` e são a única barreira de segurança, já que não há servidor. Os testes em `tests/rules/` cobrem cada caso.
 
@@ -92,7 +92,7 @@ feeds/{id}, state/now              → versão anterior: sem acesso (pode ser ap
 - `last`: lado em que a mamada terminou. Serve para sugerir o próximo lado depois de uma troca.
 - Uma mamada encerrada pelo cronômetro usa o ID `t` + horário de início. Se os dois aparelhos encerrarem a mesma mamada, o registro não duplica.
 - Para ver ou editar os dados: **Firestore Database → Dados**, no console.
-- **Backup:** use **⚙︎ → Exportar CSV** no app, que exporta todos os registros. Backups automáticos do Firestore exigem o plano Blaze.
+- **Backup:** use **☰ → Exportar CSV** no app, que exporta todos os registros. Backups automáticos do Firestore exigem o plano Blaze.
 - **Limites do plano gratuito:** 50 mil leituras e 20 mil gravações por dia.
 
 ## Testes

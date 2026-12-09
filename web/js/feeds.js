@@ -1,13 +1,15 @@
 // Mamadas e cronômetro: escuta em tempo real, escritas, cartão de status, resumo, histórico e formulário.
 // Tudo dentro do diário aberto: families/{familyId}/feeds e families/{familyId}/state/now.
 import { db, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch, track } from './firebase.js';
-import { $, toast, show, hide } from './ui.js';
+import { $, toast, show, hide, buzz } from './ui.js';
 import { S, nav, refs, myName } from './state.js';
 import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide } from './util.js';
 
-let feeds=[],now=null,editId=null,unsubs=[];
+let feeds=[],now=null,editId=null,unsubs=[],loaded=false,onLoad=[];
+// Executa fn quando as mamadas do diário aberto chegarem (do servidor ou do aparelho).
+export function whenLoaded(fn){if(loaded)fn();else onLoad.push(fn)}
 
-export function stopFeeds(){unsubs.forEach(f=>f());unsubs=[];feeds=[];now=null}
+export function stopFeeds(){unsubs.forEach(f=>f());unsubs=[];feeds=[];now=null;loaded=false;wake()}
 export function startFeeds(){stopFeeds();setSync('');render();listen()}
 // Sem acesso (removida ou diário excluído): quem cuida é a escuta do diário, em family.js.
 const denied=()=>{if(S.familyId&&!S.leaving)nav.lostAccess(S.familyId)};
@@ -17,9 +19,10 @@ function listen(){
   const q=query(feedsCol,orderBy('start','desc'),limit(500));
   unsubs.push(onSnapshot(q,{includeMetadataChanges:true},s=>{
     feeds=s.docs.map(d=>({id:d.id,...d.data(),_p:d.metadata.hasPendingWrites})).filter(f=>typeof f.start==='number');
-    setSync(s.metadata.fromCache?'off':'ok',s.docs.some(d=>d.metadata.hasPendingWrites));render();
+    setSync(s.metadata.fromCache?'off':'ok',s.docs.some(d=>d.metadata.hasPendingWrites));
+    const first=!loaded;loaded=true;render();if(first)onLoad.splice(0).forEach(f=>f());
   },e=>{if(e.code==='permission-denied')denied();else setSync('off')}));
-  unsubs.push(onSnapshot(nowRef,s=>{const v=s.exists()?s.data():null;now=v&&typeof v.start==='number'?v:null;render()},
+  unsubs.push(onSnapshot(nowRef,s=>{const v=s.exists()?s.data():null;now=v&&typeof v.start==='number'?v:null;render();wake()},
     e=>{if(e.code==='permission-denied')denied()}));
 }
 function setSync(s,pending){const d=$('dot');d.className='dot'+(s==='ok'?' on':'');
@@ -39,6 +42,15 @@ const stopTimer=(n,end)=>{const b=writeBatch(db);
     by:starter?n.by:myName(),byUid:starter?n.byUid:S.user.uid}));
   b.delete(refs.now());track('feed_saved',{source:'timer'});return b.commit().catch(fail)};
 
+/* ---------- tela acesa durante a mamada (Wake Lock, onde houver) ---------- */
+let lock=null;
+async function wake(){
+  const want=!!now&&!document.hidden&&'wakeLock' in navigator;
+  if(want&&!lock){try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}catch(e){lock=null}}
+  else if(!want&&lock){const l=lock;lock=null;l.release().catch(()=>{})}
+}
+document.addEventListener('visibilitychange',wake);
+
 /* ---------- tela ---------- */
 export function render(){renderStatus();renderToday();renderHist()}
 export function renderStatus(){
@@ -51,6 +63,7 @@ export function renderStatus(){
     $('stNext').textContent='';return}
   st.classList.remove('running');
   const f=feeds[0];
+  if(!loaded){$('stLbl').textContent='Última mamada';$('stClock').textContent='—';$('stSub').textContent='';$('stNext').textContent='';return}
   if(!f){$('stLbl').textContent='Última mamada';$('stClock').textContent='—';$('stSub').textContent='Nenhuma mamada registrada ainda. Toque num lado para começar.';$('stNext').textContent='';return}
   const end=f.end||f.start;
   $('stLbl').textContent='Desde o início da última mamada';
@@ -71,7 +84,9 @@ function renderToday(){
   $('barl').innerHTML='<span>'+esc(days[0].toLocaleDateString('pt-BR',{day:'numeric',month:'short'}))+'</span><span>últimos 7 dias</span><span>hoje</span>';
 }
 export function renderEmpty(){if(!feeds.length)renderHist()}
+const SKELETON='<div class="skel" aria-hidden="true">'+'<div class="row"><i></i><i></i></div>'.repeat(4)+'</div>';
 function renderHist(){
+  if(!loaded){$('hist').innerHTML=SKELETON;return}
   if(!feeds.length){$('hist').innerHTML='<p class="empty">'+esc('As mamadas de '+(S.family?S.family.babyName:'seu bebê')+' aparecem aqui.')+'</p>';return}
   let html='',cur='';
   feeds.slice(0,300).forEach((f,i)=>{
@@ -86,34 +101,38 @@ function renderHist(){
 
 /* ---------- ações ---------- */
 function syncFields(){const m=$('fSide').value==='M';$('lMl').style.display=m?'':'none';$('lDur').style.display=m?'none':''}
-function openForm(f,side){
+export const suggestedSide=()=>nextSide(feeds)||'E';
+export function openForm(f,side){
   if(!f&&!side)return;editId=f?f.id:null;
   $('fTitle').textContent=f?'Editar mamada':side==='M'?'Mamadeira':'Registrar mamada';
   $('fStart').value=localInput(f?f.start:Date.now());
   $('fSide').value=f?f.side:side;
   $('fDur').value=f?(f.end?Math.round((f.end-f.start)/60000):''):15;
   $('fMl').value=f&&f.ml?f.ml:'';$('fNote').value=f?f.note||'':'';
-  $('fDel').style.display=f?'':'none';$('fDel').textContent='Apagar';$('fDel').dataset.c='';
+  $('fDel').style.display=f?'':'none';
   syncFields();show($('dlg'));
 }
 
 export function initFeeds(){
   document.querySelectorAll('.side').forEach(b=>b.addEventListener('click',()=>{
     const s=b.dataset.side;if(s==='M'){openForm(null,'M');return}
-    setNow({start:Date.now(),side:s,by:myName(),byUid:S.user.uid,switched:false});toast('Cronômetro iniciado')}));
-  $('bSwap').addEventListener('click',()=>{if(!now)return;setNow({...now,side:now.side==='E'?'D':'E',switched:true});toast('Trocou de lado')});
-  $('bStop').addEventListener('click',()=>{if(!now)return;stopTimer(now,Date.now());toast('Mamada salva')});
-  $('bCancel').addEventListener('click',()=>{const b=$('bCancel');
-    if(b.dataset.c==='1'){b.dataset.c='';b.textContent='Cancelar';setNow(null);toast('Cancelado');return}
-    b.dataset.c='1';b.textContent='Confirmar?';setTimeout(()=>{b.dataset.c='';b.textContent='Cancelar'},3000)});
-  $('bManual').addEventListener('click',()=>openForm(null,nextSide(feeds)||'E'));
+    buzz();setNow({start:Date.now(),side:s,by:myName(),byUid:S.user.uid,switched:false});toast('Cronômetro iniciado')}));
+  $('bSwap').addEventListener('click',()=>{if(!now)return;buzz();setNow({...now,side:now.side==='E'?'D':'E',switched:true});toast('Trocou de lado')});
+  $('bStop').addEventListener('click',()=>{if(!now)return;buzz();stopTimer(now,Date.now());toast('Mamada salva')});
+  // Cancelar age na hora; "Desfazer" regrava o cronômetro como estava, se ninguém tiver iniciado outro.
+  $('bCancel').addEventListener('click',()=>{if(!now)return;const copy=now;setNow(null);
+    toast('Cronômetro cancelado',{label:'Desfazer',action:()=>{
+      if(now){toast('Já existe uma mamada em andamento');return}
+      setNow(copy);toast('Cronômetro retomado')}})});
+  $('bManual').addEventListener('click',()=>openForm(null,suggestedSide()));
   $('hist').addEventListener('click',e=>{const b=e.target.closest('.edit');if(b)openForm(feeds.find(f=>f.id===b.dataset.id))});
 
   $('fSide').addEventListener('change',syncFields);
   $('fCancel').addEventListener('click',()=>hide($('dlg')));
-  $('fDel').addEventListener('click',()=>{const b=$('fDel');
-    if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Toque de novo para apagar';return}
-    hide($('dlg'));delFeed(editId);toast('Registro apagado')});
+  // Apagar age na hora; "Desfazer" grava de novo com o mesmo id e os mesmos dados.
+  $('fDel').addEventListener('click',()=>{const id=editId,f=feeds.find(x=>x.id===id);if(!f)return;
+    const copy=feedData(f);hide($('dlg'));delFeed(id);
+    toast('Registro apagado',{label:'Desfazer',action:()=>{putFeed(id,copy);toast('Registro restaurado')}})});
   $('frm').addEventListener('submit',e=>{e.preventDefault();
     const start=new Date($('fStart').value).getTime();if(!start){toast('Informe o horário');return}
     const side=$('fSide').value,m=side==='M',d=parseInt($('fDur').value,10),ml=parseInt($('fMl').value,10);

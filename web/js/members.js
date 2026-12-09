@@ -1,24 +1,24 @@
 // Pessoas do diário: lista em tempo real, remover (responsável) e sair (membro).
 import { db, writeBatch, deleteDoc } from './firebase.js';
-import { $, toast, show, hide, confirmTap } from './ui.js';
+import { $, toast, show, hide, isOpen, confirmTap } from './ui.js';
 import { S, nav, refs, isOwner } from './state.js';
-import { esc } from './util.js';
+import { esc, initial } from './util.js';
 import { loadPending } from './invites.js';
 
-export function openPeople(){
+export function openPeople(opts){
   $('pInvite').hidden=!isOwner();$('pLeave').hidden=isOwner();
   $('pLeave').textContent='Sair do diário';$('pLeave').dataset.c='';$('pLeave').dataset.t='';
   $('pPend').hidden=true;$('pInvites').innerHTML='';
-  show($('people'));renderPeople();loadPending();
+  show($('people'),opts);renderPeople();loadPending();
 }
 export function renderPeople(){
-  if(!$('people').open)return;
+  if(!isOpen($('people')))return;
   const me=S.user.uid,owner=S.family&&S.family.ownerUid;
   const list=[...S.members.entries()].sort(([a,x],[b,y])=>(a===owner?-1:b===owner?1:x.joinedAt-y.joinedAt));
   $('pList').innerHTML=list.map(([uid,m])=>{
     const tags=[uid===owner?'responsável':'',uid===me?'você':''].filter(Boolean).map(t=>'<span class="tag">'+t+'</span>').join('');
     const rm=isOwner()&&uid!==me?'<button type="button" class="del" data-rm="'+esc(uid)+'">Remover</button>':'';
-    return '<li><div><b>'+esc(m.name)+'</b>'+tags+'<div class="meta">'+esc(m.email)+'</div></div>'+rm+'</li>'}).join('');
+    return '<li><span class="av">'+esc(initial(m.name))+'</span><div class="who"><b>'+esc(m.name)+'</b>'+tags+'<div class="meta">'+esc(m.email)+'</div></div>'+rm+'</li>'}).join('');
 }
 function remove(b){
   const uid=b.dataset.rm,m=S.members.get(uid);if(!m)return;
@@ -39,7 +39,6 @@ function leave(){
 }
 
 export function initMembers(){
-  $('pClose').addEventListener('click',()=>hide($('people')));
   $('pList').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)remove(b)});
   $('pLeave').addEventListener('click',leave);
 }

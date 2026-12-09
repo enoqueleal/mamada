@@ -1,7 +1,7 @@
 // Login com Google e destino depois do login: convite, diário ou criação do diário.
 import { auth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut,
   getDoc, setDoc, updateDoc } from './firebase.js';
-import { $, store, gate, standalone } from './ui.js';
+import { $, store, gate, loading, standalone } from './ui.js';
 import { S, nav, refs } from './state.js';
 import { firstName } from './util.js';
 import { pendingInvite } from './invites.js';
@@ -52,7 +52,7 @@ export async function loadFamily(f){
 }
 
 export async function route({skipInvite=false}={}){
-  const u=S.user;gate('Carregando…');
+  const u=S.user;loading();
   let snap;
   try{snap=await getDoc(refs.user())}catch(e){console.warn('[mamadas] ler usuário:',e&&e.code,e&&e.message);if(S.user===u)gate(NO_NET_FIRST,{other:true});return}
   if(S.user!==u)return;

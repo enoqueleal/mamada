@@ -1,4 +1,4 @@
-// Operações que exigem o servidor: criar o diário, criar/ver/aceitar convite, excluir o diário e importar.
+// Operações que exigem o servidor: criar o diário, criar/ver/aceitar convite, e excluir o diário.
 // O Firestore não falha uma escrita sem internet (ela fica pendente) e uma leitura cai no cache. Por isso
 // essas operações conferem a conexão antes e usam transações ou leituras do servidor, com tempo-limite.
 import { toast } from './ui.js';
