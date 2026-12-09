@@ -6,6 +6,7 @@ import { captureInvite, showInvite, initInvites } from './invites.js';
 import { initMembers, renderPeople } from './members.js';
 import { initFeeds, render, renderStatus } from './feeds.js';
 import { initSettings } from './settings.js';
+import { initGrowth } from './growth.js';
 import { initShell, captureAction, runAction } from './shell.js';
 
 captureInvite();
@@ -17,6 +18,7 @@ initFamily();
 initInvites();
 initMembers();
 initSettings();
+initGrowth();
 initShell();
 initSession();
 

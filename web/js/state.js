@@ -21,6 +21,7 @@ export const refs={
   member:(uid=S.user.uid,f=S.familyId)=>doc(db,'families',f,'members',uid),
   members:(f=S.familyId)=>collection(db,'families',f,'members'),
   feeds:(f=S.familyId)=>collection(db,'families',f,'feeds'),
+  growth:(f=S.familyId)=>collection(db,'families',f,'growth'),
   now:(f=S.familyId)=>doc(db,'families',f,'state','now'),
   invites:()=>collection(db,'invites'),
   invite:code=>doc(db,'invites',code),

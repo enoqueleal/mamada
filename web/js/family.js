@@ -3,9 +3,10 @@ import { db, doc, collection, onSnapshot, runTransaction, updateDoc, writeBatch,
 import { $, toast, show, hide, screen, isOpen } from './ui.js';
 import { S, nav, refs, isOwner } from './state.js';
 import { needsServer, server, OFFLINE } from './online.js';
-import { babyAge, babyError, isoDate, sameName, brDate, sexLabel, initial, BATCH_SIZE } from './util.js';
+import { babyAge, babyError, isoDate, sameName, brDate, sexLabel, initial, fmtKg, BATCH_SIZE } from './util.js';
 import { rememberBaby, lostAccess, otherAccount } from './session.js';
 import { startFeeds, stopFeeds, renderEmpty } from './feeds.js';
+import { startGrowth, stopGrowth, renderGrowth, latestWeight, openGrowth } from './growth.js';
 
 let unsubs=[];
 const sexValue=v=>v==='F'||v==='M'?v:null;
@@ -49,16 +50,17 @@ export function openDiary(){
     if(!s.exists()){if(!s.metadata.fromCache)lost();return}
     S.family=s.data();rememberBaby(f,S.family.babyName);renderHeader();renderEmpty();
     if(isOpen($('babyView')))fillBabyView();
+    renderGrowth();
   },lost));
   unsubs.push(onSnapshot(refs.members(f),s=>{
     S.members=new Map(s.docs.map(d=>[d.id,d.data()]));
     if(!S.members.has(S.user.uid)){if(!s.metadata.fromCache)lost();return}
     nav.membersChanged&&nav.membersChanged();
   },lost));
-  startFeeds();nav.diaryOpened&&nav.diaryOpened();
+  startFeeds();startGrowth(()=>{if(isOpen($('babyView')))fillBabyView()});nav.diaryOpened&&nav.diaryOpened();
 }
 export function closeDiary(keepFamily=false){
-  unsubs.forEach(u=>u());unsubs=[];stopFeeds();S.members=new Map();
+  unsubs.forEach(u=>u());unsubs=[];stopFeeds();stopGrowth();S.members=new Map();
   if(!keepFamily){S.familyId=null;S.family=null;document.title='Diário de Mamadas'}
 }
 export function renderHeader(){
@@ -74,6 +76,8 @@ function fillBabyView(){
   $('vAv').textContent=initial(f.babyName);$('vName').textContent=f.babyName;$('vAge').textContent=babyAge(f.babyBirthDate);
   $('vBirth').textContent=brDate(f.babyBirthDate);$('vSex').textContent=sexLabel(f.babySex);
   $('vEdit').hidden=!isOwner();
+  const w=latestWeight();$('vWeight').hidden=!w;
+  if(w)$('vWeight').textContent='Último peso: '+fmtKg(w.weightG)+' em '+w.date.slice(8,10)+'/'+w.date.slice(5,7);
 }
 export function openBaby(opts){fillBabyView();show($('babyView'),opts)}
 function openBabyEdit(){
@@ -94,7 +98,7 @@ function saveBaby(e){
 /* ---------- excluir ---------- */
 function openDelete(){
   const n=S.family.babyName;
-  $('dText').textContent='Isso apaga todas as mamadas e pessoas do diário de '+n+'. Não dá para desfazer.';
+  $('dText').textContent='Isso apaga todas as mamadas, medidas e pessoas do diário de '+n+'. Não dá para desfazer.';
   $('dLblTxt').textContent='Digite '+n+' para confirmar';
   $('dName').value='';$('dErr').textContent='';$('dGo').disabled=true;
   show($('delDlg'),{replace:true});
@@ -114,6 +118,8 @@ async function deleteDiary(e){
     const r=await needsServer('excluir o diário',async()=>{
       const feeds=await server(getDocsFromServer(refs.feeds(f)));
       await deleteAll([...feeds.docs.map(d=>d.ref),refs.now(f)]);
+      const growth=await server(getDocsFromServer(refs.growth(f)));
+      await deleteAll(growth.docs.map(d=>d.ref));
       const inv=await server(getDocsFromServer(query(refs.invites(),where('createdBy','==',uid))));
       await deleteAll(inv.docs.filter(d=>d.data().familyId===f).map(d=>d.ref));
       const mem=await server(getDocsFromServer(refs.members(f)));
@@ -133,6 +139,7 @@ export function initFamily(){
   $('wOther').addEventListener('click',otherAccount);
   $('bFrm').addEventListener('submit',saveBaby);
   $('vEdit').addEventListener('click',openBabyEdit);
+  $('vWeight').addEventListener('click',()=>openGrowth({replace:true}));
   $('bCancel').addEventListener('click',()=>openBaby({replace:true}));
   $('bDelete').addEventListener('click',openDelete);
   $('dFrm').addEventListener('submit',deleteDiary);

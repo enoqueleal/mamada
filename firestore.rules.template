@@ -117,6 +117,21 @@ service cloud.firestore {
       return isMember(f) && validFeed(request.resource.data) && unchanged('byUid');
     }
 
+    // Medida de crescimento: data de calendário, peso em gramas, comprimento e perímetro em cm; pelo menos uma medida.
+    function validGrowth(d) {
+      return d.keys().hasOnly(['date', 'weightG', 'lengthCm', 'headCm', 'note', 'by', 'byUid', 'createdAt'])
+        && d.keys().hasAll(['date', 'weightG', 'lengthCm', 'headCm', 'note', 'by', 'byUid', 'createdAt'])
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (d.weightG == null || (d.weightG is int && d.weightG >= 500 && d.weightG <= 30000))
+        && (d.lengthCm == null || (d.lengthCm is number && d.lengthCm >= 25 && d.lengthCm <= 120))
+        && (d.headCm == null || (d.headCm is number && d.headCm >= 20 && d.headCm <= 60))
+        && (d.weightG != null || d.lengthCm != null || d.headCm != null)
+        && text(d.note, 300)
+        && text(d.by, 40)
+        && d.byUid is string
+        && d.createdAt is number;
+    }
+
     match /families/{f} {
       allow read: if isMember(f);
       allow create: if signedIn()
@@ -150,6 +165,13 @@ service cloud.firestore {
         allow read, delete: if isMember(f);
         allow create: if createFeed(f);
         allow update: if updateFeed(f);
+      }
+
+      match /growth/{id} {
+        allow read, delete: if isMember(f);
+        allow create: if isMemberAfter(f) && validGrowth(request.resource.data)
+          && existsAfter(memberPath(f, request.resource.data.byUid));
+        allow update: if isMember(f) && validGrowth(request.resource.data) && unchanged('byUid');
       }
 
       // Cronômetro em andamento (um só documento).

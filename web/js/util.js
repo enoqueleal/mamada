@@ -91,6 +91,53 @@ export function babyAge(birth, today = new Date()) {
   return plural(y, 'ano', 'anos') + (m ? ' e ' + plural(m, 'mês', 'meses') : '');
 }
 
+/* ---------- crescimento ---------- */
+
+// Número digitado com vírgula ou ponto: null se vazio, NaN se inválido.
+export const parseNum = s => { const t = String(s ?? '').trim().replace(',', '.'); return t === '' ? null : /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN };
+const dec = (n, d) => n.toFixed(d).replace('.', ',');
+export const fmtKg = g => dec(g / 1000, 3) + ' kg';
+export const fmtCm = c => dec(c, 1) + ' cm';
+export const fmtDelta = g => (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g) + ' g';
+// Dias entre duas datas AAAA-MM-DD (b − a), sem fuso.
+export const daysBetween = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / DAY_MS);
+// Idade do bebê na data da medida, pela regra do cabeçalho; "Nascimento" no próprio dia.
+export const ageAt = (birth, date) => date === birth ? 'Nascimento' : babyAge(birth, new Date(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)));
+
+// Campos do formulário → { error } ou { data } com date, weightG, lengthCm, headCm.
+export function growthInput({ date, kg, length, head }, { birth, today = new Date() } = {}) {
+  const w = parseNum(kg), l = parseNum(length), h = parseNum(head);
+  if (w === null && l === null && h === null) return { error: 'Informe pelo menos uma medida' };
+  if (w !== null && !(w >= 0.5 && w <= 30)) return { error: 'O peso deve ficar entre 0,5 e 30 kg (ex.: 4,82)' };
+  if (l !== null && !(l >= 25 && l <= 120)) return { error: 'O comprimento deve ficar entre 25 e 120 cm' };
+  if (h !== null && !(h >= 20 && h <= 60)) return { error: 'O perímetro da cabeça deve ficar entre 20 e 60 cm' };
+  if (!isIsoDate(date)) return { error: 'Informe a data' };
+  if (date > isoDate(today)) return { error: 'A data não pode estar no futuro' };
+  if (birth && date < birth) return { error: 'A data não pode ser antes do nascimento' };
+  const cm = v => v === null ? null : Math.round(v * 10) / 10;
+  return { data: { date, weightG: w === null ? null : Math.round(w * 1000), lengthCm: cm(l), headCm: cm(h) } };
+}
+export const growthData = o => ({ date: o.date, weightG: o.weightG ?? null, lengthCm: o.lengthCm ?? null, headCm: o.headCm ?? null,
+  note: String(o.note || '').slice(0, 300), by: String(o.by || '').slice(0, 40), byUid: o.byUid, createdAt: o.createdAt });
+// Mais recente primeiro: data e, no mesmo dia, ordem de registro.
+export const sortGrowth = list => [...list].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0));
+// Variação de peso de cada medida para a medida de peso anterior: id → gramas.
+export function weightDeltas(sorted) {
+  const r = {}, ws = sorted.filter(x => x.weightG != null);
+  ws.forEach((x, i) => { if (ws[i + 1]) r[x.id] = x.weightG - ws[i + 1].weightG });
+  return r;
+}
+// Resumo: último peso (com variação e g/dia), último comprimento e último perímetro.
+export function growthSummary(sorted) {
+  const ws = sorted.filter(x => x.weightG != null), last = k => sorted.find(x => x[k] != null) || null;
+  let gain = '';
+  if (ws[1]) {
+    const d = ws[0].weightG - ws[1].weightG, days = daysBetween(ws[1].date, ws[0].date);
+    gain = fmtDelta(d) + (days > 0 ? ' em ' + days + (days === 1 ? ' dia' : ' dias') + ' · ' + (d < 0 ? '−' : '') + Math.abs(Math.round(d / days)) + ' g/dia' : ' no mesmo dia');
+  }
+  return { weight: ws[0] || null, gain, length: last('lengthCm'), head: last('headCm') };
+}
+
 // Erros do formulário do bebê, na ordem da spec (o primeiro é mostrado). withName: o campo "Seu nome" existe.
 export function babyError({babyName,birth,name},{withName=false,today=new Date()}={}){
   if(!String(babyName||'').trim())return 'Informe o nome do bebê';

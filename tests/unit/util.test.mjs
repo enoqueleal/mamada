@@ -114,3 +114,41 @@ test('CSV: cabeçalho, linhas e aspas', () => {
   assert.ok(txt.includes('"disse ""oi"""'));
   assert.equal(txt.split('\r\n').length, 3);
 });
+
+test('crescimento: números com vírgula, validação e conversão', async () => {
+  const { parseNum, growthInput } = await import('../../web/js/util.js');
+  assert.equal(parseNum('4,88'), 4.88); assert.equal(parseNum(''), null); assert.ok(Number.isNaN(parseNum('4,8,8')));
+  const opt = { birth: '2026-10-01', today: new Date(2026, 11, 9) };
+  assert.deepEqual(growthInput({ date: '2026-12-05', kg: '4,88', length: '55.5', head: '38' }, opt).data,
+    { date: '2026-12-05', weightG: 4880, lengthCm: 55.5, headCm: 38 });
+  assert.deepEqual(growthInput({ date: '2026-12-05', kg: '', length: '', head: '38,04' }, opt).data,
+    { date: '2026-12-05', weightG: null, lengthCm: null, headCm: 38 });
+  const err = o => growthInput({ date: '2026-12-05', kg: '', length: '', head: '', ...o }, opt).error;
+  assert.equal(err({}), 'Informe pelo menos uma medida');
+  assert.equal(err({ kg: '4820' }), 'O peso deve ficar entre 0,5 e 30 kg (ex.: 4,82)');
+  assert.equal(err({ kg: 'abc' }), 'O peso deve ficar entre 0,5 e 30 kg (ex.: 4,82)');
+  assert.equal(err({ length: '130' }), 'O comprimento deve ficar entre 25 e 120 cm');
+  assert.equal(err({ head: '19' }), 'O perímetro da cabeça deve ficar entre 20 e 60 cm');
+  assert.equal(err({ kg: '4', date: '' }), 'Informe a data');
+  assert.equal(err({ kg: '4', date: '2026-12-10' }), 'A data não pode estar no futuro');
+  assert.equal(err({ kg: '4', date: '2026-09-20' }), 'A data não pode ser antes do nascimento');
+});
+
+test('crescimento: resumo, variação, idade e formatação', async () => {
+  const { sortGrowth, weightDeltas, growthSummary, ageAt, fmtKg, fmtCm, fmtDelta } = await import('../../web/js/util.js');
+  const list = sortGrowth([
+    { id: 'a', date: '2026-11-28', weightG: 4700, lengthCm: 54, headCm: null, createdAt: 1 },
+    { id: 'b', date: '2026-12-05', weightG: 4880, lengthCm: null, headCm: 38, createdAt: 2 },
+    { id: 'c', date: '2026-12-05', weightG: null, lengthCm: null, headCm: 38.2, createdAt: 3 },
+    { id: 'n', date: '2026-10-01', weightG: 3250, lengthCm: 49, headCm: null, createdAt: 0 },
+  ]);
+  assert.deepEqual(list.map(x => x.id), ['c', 'b', 'a', 'n']);
+  assert.deepEqual(weightDeltas(list), { b: 180, a: 1450 });
+  const s = growthSummary(list);
+  assert.equal(s.weight.id, 'b'); assert.equal(s.gain, '+180 g em 7 dias · 26 g/dia');
+  assert.equal(s.length.id, 'a'); assert.equal(s.head.id, 'c');
+  assert.equal(growthSummary([]).weight, null);
+  assert.equal(ageAt('2026-10-01', '2026-12-05'), '9 semanas e 2 dias');
+  assert.equal(ageAt('2026-10-01', '2026-10-01'), 'Nascimento');
+  assert.equal(fmtKg(4880), '4,880 kg'); assert.equal(fmtCm(38), '38,0 cm'); assert.equal(fmtDelta(-40), '−40 g');
+});

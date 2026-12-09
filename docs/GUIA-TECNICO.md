@@ -82,6 +82,7 @@ families/{familyId}                → { babyName, babyBirthDate: AAAA-MM-DD, ba
 families/{familyId}/members/{uid}  → { name, email, role: owner|member, joinedAt, inviteId|null }
 families/{familyId}/feeds/{id}     → { start, end, side: E|D|A|M, ml, note, by, byUid, switched, last: E|D|null, burped: true|false|null, milk: breast|formula|null }
 families/{familyId}/state/now      → cronômetro em andamento (some quando a mamada é encerrada)
+families/{familyId}/growth/{id}    → { date: AAAA-MM-DD, weightG|null, lengthCm|null, headCm|null, note, by, byUid, createdAt } (pelo menos uma medida)
 invites/{código}                   → { familyId, babyName, createdBy, createdByName, createdAt, expiresAt, usedBy|null, usedAt|null }
 feeds/{id}, state/now              → versão anterior: sem acesso (pode ser apagada pelo console)
 ```

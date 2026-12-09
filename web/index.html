@@ -31,6 +31,7 @@
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-growth" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V8M17 16V5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </svg>
 <section class="gate" id="gate">
@@ -114,6 +115,7 @@
   <div class="dh"><span class="av" id="mAv"></span><div><b id="mBaby"></b><div class="age" id="mAge"></div></div></div>
   <nav class="nav">
     <button type="button" id="mBabyB"><svg class="i"><use href="#i-baby"/></svg>Bebê</button>
+    <button type="button" id="mGrowth"><svg class="i"><use href="#i-growth"/></svg>Crescimento</button>
     <button type="button" id="mPeople"><svg class="i"><use href="#i-people"/></svg>Pessoas do diário</button>
     <button type="button" id="mExport"><svg class="i"><use href="#i-down"/></svg>Exportar CSV</button>
     <button type="button" id="mSettings"><svg class="i"><use href="#i-sliders"/></svg>Ajustes</button>
@@ -168,6 +170,38 @@
   </div>
 </dialog>
 
+<dialog id="growthDlg" class="sheet full" tabindex="-1" autofocus>
+  <div class="sh"><h2>Crescimento</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="f">
+    <dl class="facts gsum" id="gSum" hidden></dl>
+    <div class="gempty" id="gEmpty" hidden>
+      <p class="empty">Nenhuma medida registrada ainda.</p>
+      <button type="button" class="btn2 wide" id="gBirth">Registrar medidas do nascimento</button>
+    </div>
+    <button type="button" class="prim wide" id="gAdd"><svg class="i"><use href="#i-plus"/></svg>Registrar medida</button>
+    <div class="hist" id="gList"></div>
+  </div>
+</dialog>
+
+<dialog id="gDlg" tabindex="-1" autofocus class="sheet" data-keep>
+  <div class="sh"><h2 id="gTitle">Registrar medida</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <form class="f" id="gFrm" novalidate>
+    <label>Data<input type="date" id="gDate" required></label>
+    <label>Peso (kg)<input id="gKg" inputmode="decimal" autocomplete="off" placeholder="ex.: 4,82"></label>
+    <div class="two">
+      <label>Comprimento (cm)<input id="gLen" inputmode="decimal" autocomplete="off" placeholder="ex.: 55,5"></label>
+      <label>Perímetro da cabeça (cm)<input id="gHead" inputmode="decimal" autocomplete="off" placeholder="ex.: 38"></label>
+    </div>
+    <label>Observação<textarea id="gNote" rows="2" maxlength="300" placeholder="ex.: consulta de 2 meses"></textarea></label>
+    <p class="err" id="gErr" aria-live="polite"></p>
+    <div class="fbtns">
+      <button type="button" class="del" id="gDel">Apagar</button>
+      <button type="button" class="btn2" id="gCancel">Cancelar</button>
+      <button type="submit" class="prim">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="babyView" tabindex="-1" autofocus class="sheet">
   <div class="sh"><h2>Bebê</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f">
@@ -176,6 +210,7 @@
       <div><dt>Nascimento</dt><dd id="vBirth"></dd></div>
       <div><dt>Sexo</dt><dd id="vSex"></dd></div>
     </dl>
+    <button type="button" class="wline" id="vWeight" hidden></button>
     <button type="button" class="btn2 wide" id="vEdit">Editar</button>
   </div>
 </dialog>

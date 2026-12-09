@@ -5,6 +5,7 @@ import { babyAge, initial, appAction } from './util.js';
 import { logout } from './session.js';
 import { openBaby } from './family.js';
 import { openPeople } from './members.js';
+import { openGrowth } from './growth.js';
 import { openSettings, exportCsv } from './settings.js';
 import { whenLoaded, openForm, suggestedSide } from './feeds.js';
 
@@ -61,6 +62,7 @@ export function runAction(){
 export function initShell(){
   $('bMenu').addEventListener('click',openMenu);
   $('mBabyB').addEventListener('click',fromMenu(()=>openBaby()));
+  $('mGrowth').addEventListener('click',fromMenu(()=>openGrowth()));
   $('mPeople').addEventListener('click',fromMenu(()=>openPeople()));
   $('mSettings').addEventListener('click',fromMenu(()=>openSettings()));
   $('mPriv').addEventListener('click',fromMenu(openPrivacy));

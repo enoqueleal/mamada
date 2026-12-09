@@ -66,6 +66,11 @@ export const feed = (byUid, o = {}) => ({
   switched: false, last: null, burped: null, milk: null, ...o,
 });
 
+// Medida de crescimento válida no formato do app.
+export const growth = (byUid, o = {}) => ({
+  date: '2026-12-05', weightG: 4880, lengthCm: 55.5, headCm: 38, note: '', by: 'Ana', byUid, createdAt: 1, ...o,
+});
+
 // Cenário padrão: diário de Helena (Ana dona, Pedro membro) e diário de Lucas (Lucia dona).
 export async function seedDefault() {
   const { ana, pedro, lucia, rosa, bia } = P;

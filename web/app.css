@@ -201,3 +201,15 @@ input,select,textarea{font-size:16px;padding:10px 12px;border-radius:12px;border
 .kpi small{display:block;font-size:12px;color:var(--mute);font-weight:700;line-height:1.2;margin-top:2px}
 .more{margin-top:14px}
 #histAll h3:first-child{margin-top:4px}
+
+/* crescimento */
+.gsum{grid-template-columns:1fr 1fr}
+.gsum div:first-child{grid-column:1/-1}
+.gsum dd{font-family:"Baloo 2",Nunito,sans-serif;font-size:24px;line-height:1.2}
+.gsum small{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.row.grow{grid-template-columns:minmax(0,1fr) auto}
+.gdate{font-weight:800}
+.gm{font-size:15px}
+.gd{color:var(--B);font-weight:800}
+.gempty .empty{padding:18px 10px 8px}
+.wline{width:100%;text-align:left;background:var(--Bbg);color:var(--B);border-radius:16px;min-height:48px;padding:0 14px}
