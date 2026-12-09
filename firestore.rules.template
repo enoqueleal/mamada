@@ -195,20 +195,6 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.createdBy == uid();
     }
 
-    /* ---------- versão anterior: só leitura, para importar ---------- */
-
-    // Só as contas Google listadas em ALLOWED_EMAILS (config.env) leem os dados antigos.
-    function legacyAllowed() {
-      return signedIn()
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in [__ALLOWED_EMAILS__];
-    }
-
-    match /feeds/{id} {
-      allow read: if legacyAllowed();
-    }
-    match /state/now {
-      allow read: if legacyAllowed();
-    }
+    // Qualquer outro caminho (inclusive feeds e state/now da raiz, da versão anterior) é negado.
   }
 }

@@ -3,7 +3,6 @@
 #
 # Configure em Settings → Secrets and variables → Actions:
 #   Variables: FIREBASE_PROJECT, WIF_PROVIDER, WIF_SERVICE_ACCOUNT
-#   Secrets:   ALLOWED_EMAILS   (contas que podem ler os dados da versão anterior, para importar)
 name: Deploy
 
 on:
@@ -31,10 +30,9 @@ jobs:
           FIREBASE_PROJECT: ${{ vars.FIREBASE_PROJECT }}
           WIF_PROVIDER: ${{ vars.WIF_PROVIDER }}
           WIF_SERVICE_ACCOUNT: ${{ vars.WIF_SERVICE_ACCOUNT }}
-          ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
         run: |
           missing=""
-          for v in FIREBASE_PROJECT WIF_PROVIDER WIF_SERVICE_ACCOUNT ALLOWED_EMAILS; do
+          for v in FIREBASE_PROJECT WIF_PROVIDER WIF_SERVICE_ACCOUNT; do
             [ -n "${!v}" ] || missing="$missing $v"
           done
           if [ -n "$missing" ]; then
@@ -68,7 +66,6 @@ jobs:
       - name: Deploy (hosting + regras do Firestore)
         env:
           FIREBASE_PROJECT: ${{ vars.FIREBASE_PROJECT }}
-          ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
           FIREBASE_TOOLS_VERSION: "15"
         run: ./deploy.sh
 

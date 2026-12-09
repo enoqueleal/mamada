@@ -11,14 +11,14 @@ export { assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 export const DAY = 24 * 60 * 60 * 1000;
 
 // Pessoas dos testes. Ana é dona do diário de Helena; Pedro é membro; Lucia é dona do diário de Lucas;
-// Rosa e Bia ainda não participam de nenhum diário. 'liberada' está na lista da versão anterior.
+// Rosa e Bia ainda não participam de nenhum diário.
 export const P = {
   ana: { uid: 'ana', email: 'ana@exemplo.com', name: 'Ana' },
   pedro: { uid: 'pedro', email: 'pedro@exemplo.com', name: 'Pedro' },
   lucia: { uid: 'lucia', email: 'lucia@exemplo.com', name: 'Lucia' },
   rosa: { uid: 'rosa', email: 'rosa@exemplo.com', name: 'Rosa' },
   bia: { uid: 'bia', email: 'bia@exemplo.com', name: 'Bia' },
-  liberada: { uid: 'liberada', email: 'liberada@exemplo.com', name: 'Liberada' },
+  nova: { uid: 'nova', email: 'nova@exemplo.com', name: 'Nova' },
 };
 
 let env;

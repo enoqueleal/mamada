@@ -24,5 +24,4 @@ export const refs={
   now:(f=S.familyId)=>doc(db,'families',f,'state','now'),
   invites:()=>collection(db,'invites'),
   invite:code=>doc(db,'invites',code),
-  legacyFeeds:()=>collection(db,'feeds'),
 };

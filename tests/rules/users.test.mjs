@@ -13,11 +13,11 @@ test('cada um lê e grava só o próprio perfil', async () => {
 });
 
 test('criar perfil sem diário', async () => {
-  await assertSucceeds(setDoc(doc(as(P.liberada), 'users/liberada'), user(P.liberada)));
+  await assertSucceeds(setDoc(doc(as(P.nova), 'users/nova'), user(P.nova)));
 });
 
 test('criar perfil apontando para um diário em que não é membro é negado', async () => {
-  await assertFails(setDoc(doc(as(P.liberada), 'users/liberada'), user(P.liberada, 'helena')));
+  await assertFails(setDoc(doc(as(P.nova), 'users/nova'), user(P.nova, 'helena')));
 });
 
 test('formato do perfil', async () => {

@@ -1,4 +1,4 @@
-// Ajustes: nome nos registros, dados do bebê, pessoas, importação, exportação CSV, privacidade e sair.
+// Ajustes: nome nos registros, dados do bebê, pessoas, exportação CSV, privacidade e sair.
 import { db, query, orderBy, getDocs, writeBatch } from './firebase.js';
 import { $, toast, show, hide } from './ui.js';
 import { S, refs, isOwner } from './state.js';
@@ -6,13 +6,12 @@ import { localInput, csvRows, csvText } from './util.js';
 import { logout } from './session.js';
 import { openBaby } from './family.js';
 import { openPeople } from './members.js';
-import { probeLegacy } from './legacy.js';
 
 function openSettings(){
   $('sAcct').textContent='Conectado como '+(S.user&&S.user.email||'');
   $('sName').value=S.profile?S.profile.name:'';
   $('sBaby').hidden=!isOwner();
-  show($('setup'));probeLegacy();
+  show($('setup'));
 }
 // Nome em users/{uid} e no membro, numa só escrita (funciona sem internet).
 function saveName(e){

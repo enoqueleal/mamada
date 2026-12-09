@@ -17,8 +17,6 @@ export const dayName=(t,today=Date.now())=>{const y=new Date(today);y.setDate(y.
 // byUid: uid de quem registrou (o nome em `by` fica no registro para o histórico não depender dos membros).
 export const feedData=o=>({start:o.start,end:o.end??null,side:o.side,ml:o.ml??null,note:String(o.note||'').slice(0,300),by:String(o.by||'').slice(0,40),
   byUid:o.byUid,switched:o.switched===true,last:o.last==='E'||o.last==='D'?o.last:null});
-// Mamada da versão anterior (coleção feeds na raiz) no formato do diário, com byUid de quem importa.
-export const legacyToFeed=(o,byUid)=>feedData({...o,byUid});
 // ID fixo pelo início do cronômetro: se os dois celulares encerrarem, gravam o mesmo registro (sem duplicar).
 export const timerId=start=>'t'+start;
 
@@ -36,7 +34,7 @@ export const csvRows=all=>[['data','inicio','fim','duracao_min','tipo','ml','que
 const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 export const csvText=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
 
-// Tamanho dos lotes de importação e de exclusão do diário. Um lote cheio precisa passar nas regras
+// Tamanho dos lotes de exclusão do diário. Um lote cheio precisa passar nas regras
 // (limite de consultas por escrita): tests/rules/lote.test.mjs confere com este valor.
 export const BATCH_SIZE = 500;
 

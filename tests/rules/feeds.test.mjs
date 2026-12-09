@@ -59,7 +59,7 @@ test('formato da mamada', async () => {
   const { byUid, ...semAutor } = feed('ana');
   const { last, ...semLast } = feed('ana');
   await assertFails(setDoc(p('a'), semAutor));
-  await assertSucceeds(setDoc(p('b'), semLast));            // importada da versão anterior
+  await assertSucceeds(setDoc(p('b'), semLast));            // sem lado final (last)
   await assertFails(setDoc(p('c'), feed('ana', { extra: 1 })));
   await assertFails(setDoc(p('d'), feed('ana', { note: 'x'.repeat(301) })));
   await assertSucceeds(setDoc(p('e'), feed('ana', { note: 'x'.repeat(300) })));

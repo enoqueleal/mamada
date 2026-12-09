@@ -75,14 +75,10 @@ Pronto! Agora, no GitHub, em $REPO → Settings → Secrets and variables → Ac
     WIF_PROVIDER         = $WIF_PROVIDER
     WIF_SERVICE_ACCOUNT  = $SA
 
-  Aba "Secrets":
-    ALLOWED_EMAILS       = voce@gmail.com,esposa@gmail.com
-
 Ou, com o GitHub CLI (gh) logado:
   gh variable set FIREBASE_PROJECT    -R $REPO -b "$PROJECT"
   gh variable set WIF_PROVIDER        -R $REPO -b "$WIF_PROVIDER"
   gh variable set WIF_SERVICE_ACCOUNT -R $REPO -b "$SA"
-  gh secret   set ALLOWED_EMAILS      -R $REPO -b "voce@gmail.com,esposa@gmail.com"
 
 Obs.: pode levar alguns minutos até as permissões valerem na primeira execução.
 EOF

@@ -36,13 +36,12 @@ Precisa do [Node.js](https://nodejs.org). O script usa o Firebase CLI instalado 
 cp config.example.env config.env
 # edite config.env:
 #   FIREBASE_PROJECT=id-do-projeto
-#   ALLOWED_EMAILS=voce@exemplo.com,outra-pessoa@exemplo.com
 
 npx firebase-tools login      # só na primeira vez
 ./deploy.sh
 ```
 
-O script gera o `firestore.rules` com a lista de e-mails e publica o app e as regras juntos. O `config.env` e o `firestore.rules` gerado ficam fora do git, para a lista de e-mails não ir para o repositório.
+O script copia `firestore.rules.template` para `firestore.rules` e publica o app e as regras juntos. O `config.env` e o `firestore.rules` gerado ficam fora do git.
 
 ## 3. Deploy automático pelo GitHub Actions (opcional)
 
@@ -63,17 +62,16 @@ A autenticação não usa chave (Workload Identity Federation): o GitHub troca u
    | Variable | `FIREBASE_PROJECT` | ID do projeto |
    | Variable | `WIF_PROVIDER` | mostrado pelo script (`projects/…/providers/github`) |
    | Variable | `WIF_SERVICE_ACCOUNT` | `github-deploy@ID-DO-PROJETO.iam.gserviceaccount.com` |
-   | Secret | `ALLOWED_EMAILS` | contas que podem ler os dados da versão anterior, separadas por vírgula |
 
 4. Faça um push na `main`, ou abra **Actions → Deploy → Run workflow**.
 
-No GitHub o `config.env` não é usado: os e-mails vêm do secret `ALLOWED_EMAILS`.
+No GitHub o `config.env` não é usado. Quem configurou o deploy antes de 2026-12 pode apagar o secret `ALLOWED_EMAILS`, que não é mais lido.
 
 ## Quem tem acesso
 
 - **Qualquer conta Google** entra no app e cria o diário do seu bebê (um diário por conta).
 - **Convites:** quem criou o diário convida pelo app (**⚙︎ → Pessoas do diário → Convidar pessoa**). O link vale por 7 dias e só pode ser usado uma vez. Ela também remove pessoas pela mesma tela.
-- **`ALLOWED_EMAILS`** não dá acesso a diários. A lista só libera a leitura das coleções da versão anterior (`feeds` e `state/now` na raiz), para quem criou o diário importar os registros antigos em **⚙︎ → Importar registros da versão anterior**. A importação pode ser repetida sem duplicar e não apaga a coleção antiga.
+- **Versão anterior:** as coleções `feeds` e `state/now` na raiz, da primeira versão, já foram importadas e ficaram sem acesso para todos. Para apagá-las de vez, use o console do Firebase (Firestore → coleção `feeds` → Excluir coleção, e o documento `state/now`).
 - As regras ficam em `firestore.rules.template` e são a única barreira de segurança, já que não há servidor. Os testes em `tests/rules/` cobrem cada caso.
 
 ## Como os dados ficam guardados
@@ -85,7 +83,7 @@ families/{familyId}/members/{uid}  → { name, email, role: owner|member, joined
 families/{familyId}/feeds/{id}     → { start, end, side: E|D|A|M, ml, note, by, byUid, switched, last: E|D|null }
 families/{familyId}/state/now      → cronômetro em andamento (some quando a mamada é encerrada)
 invites/{código}                   → { familyId, babyName, createdBy, createdByName, createdAt, expiresAt, usedBy|null, usedAt|null }
-feeds/{id}, state/now              → versão anterior: só leitura, para importar
+feeds/{id}, state/now              → versão anterior: sem acesso (pode ser apagada pelo console)
 ```
 
 - Horários (`start`, `createdAt`, `expiresAt`…) são números em milissegundos.
@@ -119,7 +117,7 @@ npm run test:rules  # só as regras do Firestore, no emulador
 npm run dev
 ```
 
-Sobe os emuladores do Auth, do Firestore e do Hosting (projeto de demonstração `demo-mamadas`) e serve o app em <http://127.0.0.1:5005>. O login abre a tela do emulador, onde dá para criar contas fictícias. Nada vai para o Firebase de verdade. Para testar a importação, as contas fictícias `liberada@exemplo.com` e `liberado@exemplo.com` fazem o papel de `ALLOWED_EMAILS`.
+Sobe os emuladores do Auth, do Firestore e do Hosting (projeto de demonstração `demo-mamadas`) e serve o app em <http://127.0.0.1:5005>. O login abre a tela do emulador, onde dá para criar contas fictícias. Nada vai para o Firebase de verdade.
 
 ## Arquivos
 
@@ -150,7 +148,6 @@ scripts/test-rules.mjs          gera as regras de teste com e-mails fictícios
 | "Este endereço não está autorizado" | Em **Authentication → Configurações → Domínios autorizados**, confira se `ID-DO-PROJETO.web.app` está na lista. |
 | O login no iPhone volta para a tela inicial sem entrar | Falta o passo 1.5 (URI `…web.app/__/auth/handler`). |
 | "Você não faz mais parte do diário de…" | A pessoa foi removida, ou o diário foi excluído. Quem criou o diário pode mandar um convite novo. |
-| O botão "Importar registros da versão anterior" não aparece | Só aparece para quem criou o diário, com o e-mail em `ALLOWED_EMAILS` e com registros na coleção antiga. |
 | Actions: "Permission denied" ou "unauthorized_client" na autenticação | Confira as variáveis `WIF_*` e se o repositório e a branch são os passados ao script. Logo após a configuração, espere alguns minutos e rode de novo. |
 | Actions: erro 403 no deploy | Rode o `setup-github-deploy.sh` de novo; ele reaplica as permissões. |
 | Actions: falha no passo "Testes" | Rode `npm test` no computador para ver qual teste falhou. |
