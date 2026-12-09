@@ -41,10 +41,19 @@ header h1{font-size:26px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 10px;text-align:center}
 .kpi b{display:block;font-family:"Baloo 2",sans-serif;font-size:26px;line-height:1.1;white-space:nowrap}
 .kpi span{font-size:13px;color:var(--mute)}
-.bars{display:flex;align-items:flex-end;gap:4px;height:54px;margin:14px 2px 4px}
-.bars div{flex:1;background:var(--Lbg);border-radius:5px 5px 2px 2px;min-height:3px}
-.bars div.t{background:var(--L)}
-.barl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.bars{display:flex;gap:4px;margin:12px 0 2px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:0;height:104px;padding:4px 2px;background:none;border-radius:12px;color:var(--mute);font-weight:700}
+.bar b{font-size:13px;line-height:1;text-align:center}
+.bar .col{flex:1;display:flex;align-items:flex-end}
+.bar i{display:block;width:100%;background:var(--Lbg);border-radius:5px 5px 2px 2px;min-height:3px}
+.bar .dl{font-size:12px;line-height:1;text-align:center}
+.bar[aria-pressed=true]{color:var(--ink)}
+.bar[aria-pressed=true] i{background:var(--L)}
+.bar[aria-pressed=true] .dl{font-weight:900}
+.barl{display:flex;justify-content:center;font-size:13px;color:var(--mute)}
+.dhead{display:flex;align-items:center;gap:10px;margin-top:28px}
+.dhead h2{font-size:22px;flex:1}
+.tback{background:var(--Lbg);color:var(--L);min-height:36px;padding:0 14px;border-radius:99px;font-size:14px}
 
 .hist h3{font-size:14px;color:var(--mute);margin:22px 0 6px;font-weight:800;text-transform:capitalize}
 .row{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}

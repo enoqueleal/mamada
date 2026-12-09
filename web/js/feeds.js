@@ -3,13 +3,13 @@
 import { db, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch, track } from './firebase.js';
 import { $, store, toast, show, hide, buzz, initChoice, getChoice, setChoice } from './ui.js';
 import { S, nav, refs, myName } from './state.js';
-import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide, MILK, suggestedMilk, burpText, mlToday } from './util.js';
+import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide, MILK, suggestedMilk, burpText, daySummary, dayTitle, dayShort } from './util.js';
 
 let feeds=[],now=null,editId=null,editFeed=null,unsubs=[],loaded=false,onLoad=[];
 // Executa fn quando as mamadas do diário aberto chegarem (do servidor ou do aparelho).
 export function whenLoaded(fn){if(loaded)fn();else onLoad.push(fn)}
 
-export function stopFeeds(){unsubs.forEach(f=>f());unsubs=[];feeds=[];now=null;loaded=false;wake()}
+export function stopFeeds(){sel=null;unsubs.forEach(f=>f());unsubs=[];feeds=[];now=null;loaded=false;wake()}
 export function startFeeds(){stopFeeds();setSync('');render();listen()}
 // Sem acesso (removida ou diário excluído): quem cuida é a escuta do diário, em family.js.
 const denied=()=>{if(S.familyId&&!S.leaving)nav.lostAccess(S.familyId)};
@@ -85,19 +85,23 @@ export function renderStatus(){
   const ls=lastSide(feeds),nx=nextSide(feeds);
   $('stNext').innerHTML=!ls?'':nx?'<span class="next '+(nx==='E'?'sL':'sR')+'">Próximo: lado '+(nx==='E'?'esquerdo':'direito')+'</span>':'<span class="next sB">Último: os dois lados</span>';
 }
+// Dia escolhido no gráfico (dayKey), ou null para hoje. Só na memória: volta para hoje ao reabrir o app.
+let sel=null;
 function renderToday(){
-  const tk=dayKey(Date.now()),td=feeds.filter(f=>dayKey(f.start)===tk);
-  $('kN').textContent=td.length;
-  $('kT').textContent=dur(td.filter(f=>f.side!=='M'&&f.end).reduce((a,f)=>a+(f.end-f.start),0));
-  const ml=mlToday(feeds);$('kM').textContent=ml.total+' ml';
-  $('kMs').hidden=!(ml.breast&&ml.formula);$('kMs').textContent=ml.breast+' materno · '+ml.formula+' fórmula';
-  const rec=feeds.filter(f=>Date.now()-f.start<864e5).map(f=>f.start).sort((a,b)=>a-b);
-  $('kI').textContent=rec.length>1?dur((rec[rec.length-1]-rec[0])/(rec.length-1)):'—';
-  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
-  const counts=days.map(d=>feeds.filter(f=>dayKey(f.start)===dayKey(d)).length),mx=Math.max(1,...counts);
-  $('bars').innerHTML=counts.map((c,i)=>'<div class="'+(i===6?'t':'')+'" style="height:'+(c/mx*100)+'%" title="'+c+' mamadas"></div>').join('');
-  $('barl').innerHTML='<span>'+esc(days[0].toLocaleDateString('pt-BR',{day:'numeric',month:'short'}))+'</span><span>últimos 7 dias</span><span>hoje</span>';
+  const t=Date.now(),days=[];for(let i=6;i>=0;i--){const d=new Date(t);d.setDate(d.getDate()-i);d.setHours(12,0,0,0);days.push(d.getTime())}
+  if(sel&&!days.slice(0,6).some(d=>dayKey(d)===sel))sel=null;   // saiu da janela de 7 dias (ou virou hoje)
+  const day=sel?days.find(d=>dayKey(d)===sel):t,s=daySummary(feeds,day,t);
+  $('tTitle').textContent=dayTitle(day,t);$('tBack').hidden=!sel;
+  $('kN').textContent=s.count;$('kT').textContent=dur(s.breastMs);$('kM').textContent=s.ml.total+' ml';
+  $('kMs').hidden=!(s.ml.breast&&s.ml.formula);$('kMs').textContent=s.ml.breast+' materno · '+s.ml.formula+' fórmula';
+  $('kI').textContent=s.interval==null?'—':dur(s.interval);
+  const counts=days.map(d=>feeds.filter(f=>dayKey(f.start)===dayKey(d)).length),mx=Math.max(1,...counts),on=dayKey(day);
+  $('bars').innerHTML=days.map((d,i)=>{const c=counts[i],k=dayKey(d);
+    return '<button type="button" class="bar" data-k="'+esc(k)+'" aria-pressed="'+(k===on)+'" aria-label="'+esc(dayTitle(d,t)+', '+c+(c===1?' mamada':' mamadas'))+'">'
+      +'<b aria-hidden="true">'+c+'</b><span class="col"><i style="height:'+(c/mx*100)+'%"></i></span><span class="dl" aria-hidden="true">'+esc(dayShort(d,t))+'</span></button>'}).join('');
+  $('barl').innerHTML='<span>últimos 7 dias</span>';
 }
+function pickDay(k){sel=k&&k!==sel&&k!==dayKey(Date.now())?k:null;renderToday()}
 export function renderEmpty(){if(!feeds.length)renderHist()}
 const SKELETON='<div class="skel" aria-hidden="true">'+'<div class="row"><i></i><i></i></div>'.repeat(4)+'</div>';
 // Linhas agrupadas por dia: as `count` primeiras de `list`; a seguinte (se houver) só calcula o "+após a anterior".
@@ -182,6 +186,9 @@ export function initFeeds(){
   $('hist').addEventListener('click',e=>{const b=e.target.closest('.edit');if(b)openForm(feeds.find(f=>f.id===b.dataset.id))});
   $('histAll').addEventListener('click',e=>{const b=e.target.closest('.edit');if(b)openForm(all.find(f=>f.id===b.dataset.id))});
   $('bAll').addEventListener('click',openAll);
+  $('bars').addEventListener('click',e=>{const b=e.target.closest('.bar');if(b){buzz();pickDay(b.dataset.k)}});
+  $('tBack').addEventListener('click',()=>pickDay(null));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&sel){sel=null;renderToday()}});
   $('bMore').addEventListener('click',()=>{shown+=PAGE;renderAll();listenAll()});
   $('histDlg').addEventListener('close',closeAll);
 

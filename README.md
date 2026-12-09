@@ -15,7 +15,7 @@ Qualquer família pode usar: cada bebê tem o seu diário, e só as pessoas conv
 - **Escrever observações**, por exemplo "arrotou bem" ou "dormiu no fim".
 - **Ver o resumo do dia:** quantas mamadas, quanto tempo no peito e o intervalo médio entre elas.
 - **Ver as últimas mamadas** na tela e o histórico completo, separado por dia, em **Ver todas as mamadas**; e um gráfico com os últimos 7 dias.
-- **Resumo do dia:** mamadas, tempo no peito, ml na mamadeira (com a divisão entre leite materno e fórmula) e intervalo médio.
+- **Resumo do dia:** mamadas, tempo no peito, ml na mamadeira (com a divisão entre leite materno e fórmula) e intervalo médio. Tocar num dia do gráfico mostra os números daquele dia.
 - **Crescimento** (menu ☰): peso, comprimento e perímetro da cabeça desde o nascimento, com a idade em cada medida e o ganho de peso.
 - **Corrigir ou apagar** qualquer registro.
 - **Baixar tudo em uma planilha**, para guardar uma cópia ou mostrar ao pediatra.

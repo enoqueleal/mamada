@@ -95,14 +95,14 @@
   </div>
   <button class="manual" id="bManual">+ Registrar mamada que já aconteceu</button>
 
-  <h2 style="font-size:22px;margin-top:28px">Hoje</h2>
+  <div class="dhead"><h2 id="tTitle" aria-live="polite">Hoje</h2><button type="button" class="tback" id="tBack" hidden>Voltar para hoje</button></div>
   <div class="today">
     <div class="kpi"><b id="kN">0</b><span>mamadas</span></div>
     <div class="kpi"><b id="kT">0 min</b><span>no peito</span></div>
     <div class="kpi"><b id="kM">0 ml</b><span>na mamadeira</span><small id="kMs" hidden></small></div>
     <div class="kpi"><b id="kI">—</b><span>intervalo médio</span></div>
   </div>
-  <div class="bars" id="bars" aria-label="Mamadas por dia, últimos 7 dias"></div>
+  <div class="bars" id="bars" role="group" aria-label="Mamadas por dia, últimos 7 dias"></div>
   <div class="barl" id="barl"></div>
 
   <h2 style="font-size:22px;margin-top:30px">Últimas mamadas</h2>

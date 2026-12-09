@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText, suggestedMilk, burpText, mlToday } from '../../web/js/util.js';
+import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText, suggestedMilk, burpText, mlToday, daySummary, dayTitle, dayShort } from '../../web/js/util.js';
 
 const MIN = 60000;
 const at = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
@@ -151,4 +151,32 @@ test('crescimento: resumo, variação, idade e formatação', async () => {
   assert.equal(ageAt('2026-10-01', '2026-12-05'), '9 semanas e 2 dias');
   assert.equal(ageAt('2026-10-01', '2026-10-01'), 'Nascimento');
   assert.equal(fmtKg(4880), '4,880 kg'); assert.equal(fmtCm(38), '38,0 cm'); assert.equal(fmtDelta(-40), '−40 g');
+});
+
+test('resumo de um dia: hoje (24 h) e dia anterior (o próprio dia)', () => {
+  const now = at(2026, 12, 9, 7, 0);
+  const m = (d, h, o = {}) => ({ start: at(2026, 12, d, h, 0), end: at(2026, 12, d, h, 15), side: 'E', ...o });
+  const feeds = [
+    m(9, 6), m(9, 4, { side: 'M', end: null, ml: 90, milk: 'formula' }),
+    m(8, 22), m(8, 13, { side: 'M', end: null, ml: 150, milk: 'breast' }), m(8, 1),
+    m(7, 10),
+  ].sort((a, b) => b.start - a.start);
+  const today = daySummary(feeds, now, now);
+  assert.equal(today.count, 2); assert.equal(today.breastMs, 15 * 60000); assert.equal(today.ml.total, 90);
+  assert.equal(today.interval, 17 * 3600e3 / 3);   // 13:00 (ontem), 22:00, 04:00, 06:00 nas últimas 24 h → 17h/3
+  const y = daySummary(feeds, at(2026, 12, 8, 12, 0), now);
+  assert.equal(y.count, 3); assert.equal(y.breastMs, 30 * 60000);
+  assert.deepEqual(y.ml, { total: 150, breast: 150, formula: 0 });
+  assert.equal(y.interval, 10.5 * 3600e3);    // 01:00 a 22:00, 3 mamadas
+  assert.equal(daySummary(feeds, at(2026, 12, 7, 12, 0), now).interval, null);
+  assert.equal(daySummary(feeds, at(2026, 12, 3, 12, 0), now).count, 0);
+});
+
+test('títulos do resumo e rótulos das barras', () => {
+  const now = at(2026, 12, 9, 7, 0);
+  assert.equal(dayTitle(now, now), 'Hoje');
+  assert.equal(dayTitle(at(2026, 12, 8, 12, 0), now), 'Ontem');
+  assert.equal(dayTitle(at(2026, 12, 3, 12, 0), now), 'Quinta, 3 de dez.');
+  assert.equal(dayShort(now, now), 'hoje');
+  assert.equal(dayShort(at(2026, 12, 3, 12, 0), now), 'qui');
 });

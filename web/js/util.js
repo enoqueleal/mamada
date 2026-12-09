@@ -22,13 +22,26 @@ export const feedData=o=>({start:o.start,end:o.end??null,side:o.side,ml:o.ml??nu
 export const MILK={breast:'leite materno',formula:'fórmula'};
 // Leite sugerido para uma mamadeira nova: o da mamadeira mais recente que tenha o tipo informado.
 export const suggestedMilk=feeds=>{const f=feeds.find(x=>x.side==='M'&&MILK[x.milk]);return f?f.milk:null};
-// ml de mamadeira do dia (da meia-noite até agora), com a divisão por leite (as sem tipo entram só no total).
-export function mlToday(feeds,now=Date.now()){
-  const k=dayKey(now),r={total:0,breast:0,formula:0};
-  feeds.forEach(f=>{if(f.side!=='M'||!f.ml||dayKey(f.start)!==k||f.start>now)return;
-    r.total+=f.ml;if(f.milk==='breast'||f.milk==='formula')r[f.milk]+=f.ml});
-  return r;
+// Números de um dia (day: qualquer horário dentro dele): mamadas que começaram no dia, tempo no peito,
+// ml de mamadeira com a divisão por leite (as sem tipo entram só no total) e intervalo médio entre os inícios.
+// Intervalo: hoje, das últimas 24 horas; num dia anterior, das mamadas daquele dia.
+export function daySummary(feeds,day,now=Date.now()){
+  const k=dayKey(day),today=k===dayKey(now),td=feeds.filter(f=>dayKey(f.start)===k&&f.start<=now);
+  const ml={total:0,breast:0,formula:0};
+  td.forEach(f=>{if(f.side!=='M'||!f.ml)return;ml.total+=f.ml;if(f.milk==='breast'||f.milk==='formula')ml[f.milk]+=f.ml});
+  const starts=(today?feeds.filter(f=>f.start<=now&&now-f.start<864e5):td).map(f=>f.start).sort((a,b)=>a-b);
+  return {count:td.length,breastMs:td.filter(f=>f.side!=='M'&&f.end).reduce((a,f)=>a+(f.end-f.start),0),ml,
+    interval:starts.length>1?(starts[starts.length-1]-starts[0])/(starts.length-1):null};
 }
+// ml de mamadeira de hoje (da meia-noite até agora).
+export const mlToday=(feeds,now=Date.now())=>daySummary(feeds,now,now).ml;
+// Título do resumo: "Hoje", "Ontem" ou "Quarta, 3 de dez.". Rótulo curto da barra: "hoje" ou "qua".
+export function dayTitle(t,today=Date.now()){
+  const n=dayName(t,today);if(n==='Hoje'||n==='Ontem')return n;
+  const d=new Date(t),w=d.toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','');
+  return w[0].toUpperCase()+w.slice(1)+', '+d.toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+}
+export const dayShort=(t,today=Date.now())=>dayKey(t)===dayKey(today)?'hoje':new Date(t).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
 export const burpText=b=>b===true?'arrotou':b===false?'não arrotou':'';
 // ID fixo pelo início do cronômetro: se os dois celulares encerrarem, gravam o mesmo registro (sem duplicar).
 export const timerId=start=>'t'+start;
