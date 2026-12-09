@@ -3,7 +3,7 @@
 import { db, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch, track } from './firebase.js';
 import { $, store, toast, show, hide, buzz, initChoice, getChoice, setChoice } from './ui.js';
 import { S, nav, refs, myName } from './state.js';
-import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide, MILK, suggestedMilk, burpText, daySummary, dayTitle, dayShort } from './util.js';
+import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide, MILK, suggestedMilk, burpText, daySummary, dayTitle, dayShort, dayRange, dayListTitle } from './util.js';
 
 let feeds=[],now=null,editId=null,editFeed=null,unsubs=[],loaded=false,onLoad=[];
 // Executa fn quando as mamadas do diário aberto chegarem (do servidor ou do aparelho).
@@ -101,14 +101,14 @@ function renderToday(){
       +'<b aria-hidden="true">'+c+'</b><span class="col"><i style="height:'+(c/mx*100)+'%"></i></span><span class="dl" aria-hidden="true">'+esc(dayShort(d,t))+'</span></button>'}).join('');
   $('barl').innerHTML='<span>últimos 7 dias</span>';
 }
-function pickDay(k){sel=k&&k!==sel&&k!==dayKey(Date.now())?k:null;renderToday()}
+function pickDay(k){sel=k&&k!==sel&&k!==dayKey(Date.now())?k:null;renderToday();renderHist()}
 export function renderEmpty(){if(!feeds.length)renderHist()}
 const SKELETON='<div class="skel" aria-hidden="true">'+'<div class="row"><i></i><i></i></div>'.repeat(4)+'</div>';
 // Linhas agrupadas por dia: as `count` primeiras de `list`; a seguinte (se houver) só calcula o "+após a anterior".
-function rowsHtml(list,count){
+function rowsHtml(list,count,heads=true){
   let html='',cur='';
   list.slice(0,count).forEach((f,i)=>{
-    const k=dayKey(f.start);if(k!==cur){cur=k;html+='<h3>'+esc(dayName(f.start))+'</h3>'}
+    const k=dayKey(f.start);if(heads&&k!==cur){cur=k;html+='<h3>'+esc(dayName(f.start))+'</h3>'}
     const prev=list[i+1];
     const bits=[f.end&&f.side!=='M'?dur(f.end-f.start):'',f.ml?esc(f.ml)+' ml':'',f.side==='M'&&MILK[f.milk]?MILK[f.milk]:'',
       prev?'+'+dur(f.start-prev.start)+' após a anterior':'',esc(f.by)].filter(Boolean).join(' · ');
@@ -118,11 +118,15 @@ function rowsHtml(list,count){
       +'</div><button class="edit" data-id="'+esc(f.id)+'" aria-label="Editar">✎</button></div>'});
   return html;
 }
-// Tela principal: as 5 mais recentes; "Ver todas as mamadas" abre a folha Histórico.
+// Tela principal: as 5 mais recentes ou, com um dia anterior escolhido no gráfico, todas daquele dia;
+// "Ver todas as mamadas" abre a folha Histórico.
 const RECENT=5;
 function renderHist(){
   $('bAll').hidden=!loaded||feeds.length<=RECENT;
+  $('hTitle').textContent=sel?dayListTitle((([y,m,d])=>new Date(y,m-1,d,12).getTime())(sel.split('-').map(Number))):'Últimas mamadas';
   if(!loaded){$('hist').innerHTML=SKELETON;return}
+  if(sel){const r=dayRange(feeds,sel);
+    $('hist').innerHTML=r.count?rowsHtml(feeds.slice(r.from),r.count,false):'<p class="empty">Nenhuma mamada neste dia.</p>';return}
   if(!feeds.length){$('hist').innerHTML='<p class="empty">'+esc('As mamadas de '+(S.family?S.family.babyName:'seu bebê')+' aparecem aqui.')+'</p>';return}
   $('hist').innerHTML=rowsHtml(feeds,RECENT);
 }
@@ -188,7 +192,7 @@ export function initFeeds(){
   $('bAll').addEventListener('click',openAll);
   $('bars').addEventListener('click',e=>{const b=e.target.closest('.bar');if(b){buzz();pickDay(b.dataset.k)}});
   $('tBack').addEventListener('click',()=>pickDay(null));
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&sel){sel=null;renderToday()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&sel){sel=null;renderToday();renderHist()}});
   $('bMore').addEventListener('click',()=>{shown+=PAGE;renderAll();listenAll()});
   $('histDlg').addEventListener('close',closeAll);
 

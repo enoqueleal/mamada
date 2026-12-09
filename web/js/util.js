@@ -36,6 +36,14 @@ export function daySummary(feeds,day,now=Date.now()){
 // ml de mamadeira de hoje (da meia-noite até agora).
 export const mlToday=(feeds,now=Date.now())=>daySummary(feeds,now,now).ml;
 // Título do resumo: "Hoje", "Ontem" ou "Quarta, 3 de dez.". Rótulo curto da barra: "hoje" ou "qua".
+// Mamadas do dia `key` numa lista em ordem decrescente: posição da primeira e quantas são (contíguas).
+export function dayRange(list,key){
+  const from=list.findIndex(f=>dayKey(f.start)===key);if(from<0)return {from:0,count:0};
+  let n=0;while(from+n<list.length&&dayKey(list[from+n].start)===key)n++;
+  return {from,count:n};
+}
+// "Mamadas de ontem", "Mamadas de quinta, 3 de dez."
+export function dayListTitle(t,today=Date.now()){const s=dayTitle(t,today);return 'Mamadas de '+s.charAt(0).toLowerCase()+s.slice(1)}
 export function dayTitle(t,today=Date.now()){
   const n=dayName(t,today);if(n==='Hoje'||n==='Ontem')return n;
   const d=new Date(t),w=d.toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','');

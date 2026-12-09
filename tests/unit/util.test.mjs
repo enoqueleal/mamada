@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText, suggestedMilk, burpText, mlToday, daySummary, dayTitle, dayShort } from '../../web/js/util.js';
+import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText, suggestedMilk, burpText, mlToday, daySummary, dayTitle, dayShort, dayRange, dayListTitle } from '../../web/js/util.js';
 
 const MIN = 60000;
 const at = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
@@ -179,4 +179,20 @@ test('títulos do resumo e rótulos das barras', () => {
   assert.equal(dayTitle(at(2026, 12, 3, 12, 0), now), 'Quinta, 3 de dez.');
   assert.equal(dayShort(now, now), 'hoje');
   assert.equal(dayShort(at(2026, 12, 3, 12, 0), now), 'qui');
+});
+
+test('dayRange: mamadas de um dia numa lista decrescente', () => {
+  const list = [at(2026,12,9,8), at(2026,12,9,2), at(2026,12,8,22), at(2026,12,8,13), at(2026,12,8,1), at(2026,12,7,22,30)].map(start => ({ start }));
+  assert.deepEqual(dayRange(list, dayKey(at(2026,12,8,12))), { from: 2, count: 3 });
+  assert.deepEqual(dayRange(list, dayKey(at(2026,12,9,12))), { from: 0, count: 2 });
+  assert.deepEqual(dayRange(list, dayKey(at(2026,12,5,12))), { from: 0, count: 0 });
+  // a seguinte ao fim do dia é a anterior da primeira mamada do dia (para o "+após a anterior")
+  const r = dayRange(list, dayKey(at(2026,12,8,12)));
+  assert.equal(list[r.from + r.count].start, at(2026,12,7,22,30));
+});
+
+test('dayListTitle', () => {
+  const now = at(2026, 12, 9, 15);
+  assert.equal(dayListTitle(at(2026, 12, 8, 12), now), 'Mamadas de ontem');
+  assert.equal(dayListTitle(at(2026, 12, 3, 12), now), 'Mamadas de quinta, 3 de dez.');
 });
