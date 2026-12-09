@@ -80,7 +80,7 @@ No GitHub o `config.env` não é usado. Quem configurou o deploy antes de 2026-1
 users/{uid}                        → { name, familyId|null, createdAt }
 families/{familyId}                → { babyName, babyBirthDate: AAAA-MM-DD, babySex: F|M|null, ownerUid, createdAt }
 families/{familyId}/members/{uid}  → { name, email, role: owner|member, joinedAt, inviteId|null }
-families/{familyId}/feeds/{id}     → { start, end, side: E|D|A|M, ml, note, by, byUid, switched, last: E|D|null }
+families/{familyId}/feeds/{id}     → { start, end, side: E|D|A|M, ml, note, by, byUid, switched, last: E|D|null, burped: true|false|null, milk: breast|formula|null }
 families/{familyId}/state/now      → cronômetro em andamento (some quando a mamada é encerrada)
 invites/{código}                   → { familyId, babyName, createdBy, createdByName, createdAt, expiresAt, usedBy|null, usedAt|null }
 feeds/{id}, state/now              → versão anterior: sem acesso (pode ser apagada pelo console)
@@ -90,6 +90,7 @@ feeds/{id}, state/now              → versão anterior: sem acesso (pode ser ap
 - `by` é o nome de quem registrou, gravado no registro; `byUid`, o uid dessa pessoa.
 - `side`: `E` esquerdo, `D` direito, `A` os dois lados, `M` mamadeira.
 - `last`: lado em que a mamada terminou. Serve para sugerir o próximo lado depois de uma troca.
+- `burped`: se o bebê arrotou; `null` é sem resposta (inclusive nos registros antigos). `milk`: leite da mamadeira, só com `side: M`. Os três (`last`, `burped` e `milk`) são opcionais nas regras, para aceitar registros antigos e aparelhos com a versão anterior.
 - Uma mamada encerrada pelo cronômetro usa o ID `t` + horário de início. Se os dois aparelhos encerrarem a mesma mamada, o registro não duplica.
 - Para ver ou editar os dados: **Firestore Database → Dados**, no console.
 - **Backup:** use **☰ → Exportar CSV** no app, que exporta todos os registros. Backups automáticos do Firestore exigem o plano Blaze.

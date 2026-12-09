@@ -1,12 +1,14 @@
 // Ajustes (conta e nome nos registros) e exportação CSV.
 import { db, query, orderBy, getDocs, writeBatch } from './firebase.js';
-import { $, toast, show, hide } from './ui.js';
+import { $, store, toast, show, hide } from './ui.js';
 import { S, refs } from './state.js';
 import { localInput, csvRows, csvText } from './util.js';
+import { ASK_BURP, askBurp } from './feeds.js';
 
 export function openSettings(opts){
   $('sAcct').textContent='Conectado como '+(S.user&&S.user.email||'');
   $('sName').value=S.profile?S.profile.name:'';
+  $('sAskBurp').checked=askBurp();
   show($('setup'),opts);
 }
 // Nome em users/{uid} e no membro, numa só escrita (funciona sem internet).
@@ -32,4 +34,6 @@ export async function exportCsv(){
 
 export function initSettings(){
   $('sFrm').addEventListener('submit',saveName);
+  // Vale na hora, só neste aparelho.
+  $('sAskBurp').addEventListener('change',e=>store.set(ASK_BURP,e.target.checked));
 }

@@ -63,7 +63,7 @@ export const invite = (familyId, owner, o = {}) => ({
 // Mamada válida no formato do app.
 export const feed = (byUid, o = {}) => ({
   start: 1765180800000, end: 1765181700000, side: 'E', ml: null, note: '', by: 'Ana', byUid,
-  switched: false, last: null, ...o,
+  switched: false, last: null, burped: null, milk: null, ...o,
 });
 
 // Cenário padrão: diário de Helena (Ana dona, Pedro membro) e diário de Lucas (Lucia dona).

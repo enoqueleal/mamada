@@ -92,8 +92,9 @@ service cloud.firestore {
     }
 
     function validFeed(d) {
-      // 'last' (lado em que a mamada terminou) é opcional: registros antigos não têm.
-      return d.keys().hasOnly(['start', 'end', 'side', 'ml', 'note', 'by', 'byUid', 'switched', 'last'])
+      // Opcionais, porque registros antigos (e aparelhos com a versão anterior) não têm:
+      // 'last' (lado em que terminou), 'burped' (arrotou: sim, não ou sem resposta) e 'milk' (leite da mamadeira).
+      return d.keys().hasOnly(['start', 'end', 'side', 'ml', 'note', 'by', 'byUid', 'switched', 'last', 'burped', 'milk'])
         && d.keys().hasAll(['start', 'end', 'side', 'ml', 'note', 'by', 'byUid', 'switched'])
         && d.start is number
         && d.side in ['E', 'D', 'A', 'M']
@@ -103,7 +104,9 @@ service cloud.firestore {
         && text(d.by, 40)
         && d.byUid is string
         && d.switched is bool
-        && (!('last' in d) || d.last == null || d.last in ['E', 'D']);
+        && (!('last' in d) || d.last == null || d.last in ['E', 'D'])
+        && (!('burped' in d) || d.burped == null || d.burped is bool)
+        && (!('milk' in d) || d.milk == null || (d.side == 'M' && d.milk in ['breast', 'formula']));
     }
     // Criar: autor (byUid) é membro do diário. Atualizar: o autor não muda, mesmo que já tenha saído.
     function createFeed(f) {

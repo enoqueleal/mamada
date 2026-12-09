@@ -92,6 +92,18 @@ export function loading(){
   gate.h=setTimeout(()=>{if(m.dataset.loading&&!$('gate').hidden)m.textContent='Carregando…'},2000);
 }
 
+// Botões de escolha (grupo .seg com data-v): um marcado ou nenhum; tocar de novo no marcado desmarca.
+export function initChoice(g,{toggle=true}={}){
+  g.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;
+    const on=b.getAttribute('aria-pressed')==='true';
+    g.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed','false'));
+    if(!on||!toggle)b.setAttribute('aria-pressed','true');
+    g.dispatchEvent(new CustomEvent('choice',{detail:getChoice(g)}));
+  });
+}
+export const getChoice=g=>{const b=g.querySelector('button[aria-pressed="true"]');return b?b.dataset.v:null};
+export const setChoice=(g,v)=>g.querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(v!=null&&b.dataset.v===String(v))));
+
 // Botão de duas etapas: o primeiro toque troca o texto; o segundo, em até 3 s, confirma.
 export function confirmTap(b,again,fn){
   if(b.dataset.c==='1'){b.dataset.c='';b.textContent=b.dataset.t;fn();return}

@@ -1,9 +1,9 @@
 // Mamadas e cronômetro: escuta em tempo real, escritas, cartão de status, resumo, histórico e formulário.
 // Tudo dentro do diário aberto: families/{familyId}/feeds e families/{familyId}/state/now.
-import { db, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch, track } from './firebase.js';
-import { $, toast, show, hide, buzz } from './ui.js';
+import { db, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch, track } from './firebase.js';
+import { $, store, toast, show, hide, buzz, initChoice, getChoice, setChoice } from './ui.js';
 import { S, nav, refs, myName } from './state.js';
-import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide } from './util.js';
+import { SIDES, esc, hm, dur, clock, dayKey, localInput, dayName, feedData, timerId, lastSide, nextSide, MILK, suggestedMilk, burpText } from './util.js';
 
 let feeds=[],now=null,editId=null,unsubs=[],loaded=false,onLoad=[];
 // Executa fn quando as mamadas do diário aberto chegarem (do servidor ou do aparelho).
@@ -41,6 +41,19 @@ const stopTimer=(n,end)=>{const b=writeBatch(db);
   b.set(doc(refs.feeds(),timerId(n.start)),feedData({start:n.start,end,side:n.switched?'A':n.side,last:n.side,
     by:starter?n.by:myName(),byUid:starter?n.byUid:S.user.uid}));
   b.delete(refs.now());track('feed_saved',{source:'timer'});return b.commit().catch(fail)};
+
+/* ---------- "Mamada salva": pergunta se arrotou, só no aparelho que encerrou ---------- */
+export const ASK_BURP='mamadas.askBurp';   // ligado por padrão; Ajustes desliga neste aparelho
+export const askBurp=()=>store.get(ASK_BURP,true)!==false;
+let doneId=null;
+const sideText=n=>n.switched?'os dois lados':'peito '+(SIDES[n.side]||'').toLowerCase();
+function askAfterStop(n,end){
+  if(!askBurp()){toast('Mamada salva');return}
+  doneId=timerId(n.start);
+  $('kSum').textContent=dur(end-n.start)+' · '+sideText(n);
+  setChoice($('kBurp'),null);show($('doneDlg'));
+}
+const toBool=v=>v==='true'?true:v==='false'?false:null;
 
 /* ---------- tela acesa durante a mamada (Wake Lock, onde houver) ---------- */
 let lock=null;
@@ -92,15 +105,20 @@ function renderHist(){
   feeds.slice(0,300).forEach((f,i)=>{
     const k=dayKey(f.start);if(k!==cur){cur=k;html+='<h3>'+esc(dayName(f.start))+'</h3>'}
     const prev=feeds[i+1];
-    const bits=[f.end&&f.side!=='M'?dur(f.end-f.start):'',f.ml?esc(f.ml)+' ml':'',prev?'+'+dur(f.start-prev.start)+' após a anterior':'',esc(f.by)].filter(Boolean).join(' · ');
-    html+='<div class="row"><div class="tm">'+hm(f.start)+'</div><div><span class="chip c'+esc(f.side)+'">'+esc(SIDES[f.side]||'?')+'</span><span class="meta">'+bits+'</span>'
+    const bits=[f.end&&f.side!=='M'?dur(f.end-f.start):'',f.ml?esc(f.ml)+' ml':'',f.side==='M'&&MILK[f.milk]?MILK[f.milk]:'',
+      prev?'+'+dur(f.start-prev.start)+' após a anterior':'',esc(f.by)].filter(Boolean).join(' · ');
+    const burp=burpText(f.burped),mk=burp?'<span class="mk'+(f.burped?'':' no')+'">'+burp+'</span>':'';
+    html+='<div class="row"><div class="tm">'+hm(f.start)+'</div><div><span class="chip c'+esc(f.side)+'">'+esc(SIDES[f.side]||'?')+'</span><span class="meta">'+bits+'</span>'+mk
       +(f.note?'<div class="note">'+esc(f.note)+'</div>':'')+(f._p?'<div class="pend">aguardando envio</div>':'')
       +'</div><button class="edit" data-id="'+esc(f.id)+'" aria-label="Editar">✎</button></div>'});
   $('hist').innerHTML=html;
 }
 
 /* ---------- ações ---------- */
-function syncFields(){const m=$('fSide').value==='M';$('lMl').style.display=m?'':'none';$('lDur').style.display=m?'none':''}
+function syncFields(){const m=$('fSide').value==='M';$('lMl').style.display=m?'':'none';$('lMilk').style.display=m?'':'none';$('lDur').style.display=m?'none':'';
+  // Mamadeira nova sem leite escolhido: sugere o da última mamadeira.
+  if(m&&!editId&&!getChoice($('fMilk')))setChoice($('fMilk'),suggestedMilk(feeds));
+  $('fErr').textContent=''}
 export const suggestedSide=()=>nextSide(feeds)||'E';
 export function openForm(f,side){
   if(!f&&!side)return;editId=f?f.id:null;
@@ -109,6 +127,7 @@ export function openForm(f,side){
   $('fSide').value=f?f.side:side;
   $('fDur').value=f?(f.end?Math.round((f.end-f.start)/60000):''):15;
   $('fMl').value=f&&f.ml?f.ml:'';$('fNote').value=f?f.note||'':'';
+  setChoice($('fBurp'),f?f.burped:null);setChoice($('fMilk'),f&&f.side==='M'?f.milk:null);
   $('fDel').style.display=f?'':'none';
   syncFields();show($('dlg'));
 }
@@ -118,7 +137,12 @@ export function initFeeds(){
     const s=b.dataset.side;if(s==='M'){openForm(null,'M');return}
     buzz();setNow({start:Date.now(),side:s,by:myName(),byUid:S.user.uid,switched:false});toast('Cronômetro iniciado')}));
   $('bSwap').addEventListener('click',()=>{if(!now)return;buzz();setNow({...now,side:now.side==='E'?'D':'E',switched:true});toast('Trocou de lado')});
-  $('bStop').addEventListener('click',()=>{if(!now)return;buzz();stopTimer(now,Date.now());toast('Mamada salva')});
+  $('bStop').addEventListener('click',()=>{if(!now)return;buzz();const n=now,end=Date.now();stopTimer(n,end);askAfterStop(n,end)});
+  initChoice($('kBurp'),{toggle:false});
+  $('kBurp').addEventListener('choice',e=>{const id=doneId,v=toBool(e.detail);doneId=null;hide($('doneDlg'));if(!id||v===null)return;
+    updateDoc(doc(refs.feeds(),id),{burped:v}).catch(fail);toast('Anotado')});
+  initChoice($('fBurp'));initChoice($('fMilk'));
+  $('fMilk').addEventListener('choice',()=>{$('fErr').textContent=''});
   // Cancelar age na hora; "Desfazer" regrava o cronômetro como estava, se ninguém tiver iniciado outro.
   $('bCancel').addEventListener('click',()=>{if(!now)return;const copy=now;setNow(null);
     toast('Cronômetro cancelado',{label:'Desfazer',action:()=>{
@@ -137,11 +161,14 @@ export function initFeeds(){
     const start=new Date($('fStart').value).getTime();if(!start){toast('Informe o horário');return}
     const side=$('fSide').value,m=side==='M',d=parseInt($('fDur').value,10),ml=parseInt($('fMl').value,10);
     const old=editId?feeds.find(f=>f.id===editId):null;
+    const milk=m?getChoice($('fMilk')):null;
+    if(m&&!milk&&!old){$('fErr').textContent='Escolha o tipo de leite';return}
     // Mantém o lado final de uma mamada com troca se o tipo continuar "os dois lados".
     const last=side==='A'?(old&&old.side==='A'?old.last:null):side==='M'?null:side;
     // Edição mantém quem registrou (by e byUid); mamada nova leva o nome e o uid de quem registra.
     putFeed(editId||newId(),{start,end:!m&&!isNaN(d)&&d>=0?start+d*60000:null,side,ml:m&&!isNaN(ml)?ml:null,
-      note:$('fNote').value.trim(),by:old?old.by||'':myName(),byUid:old?old.byUid||S.user.uid:S.user.uid,last});
+      note:$('fNote').value.trim(),by:old?old.by||'':myName(),byUid:old?old.byUid||S.user.uid:S.user.uid,last,
+      burped:toBool(getChoice($('fBurp'))),milk});
     if(!old)track('feed_saved',{source:m?'bottle':'manual'});
     hide($('dlg'));toast('Salvo')});
 }

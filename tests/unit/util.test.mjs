@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText } from '../../web/js/util.js';
+import { dur, clock, hm, dayKey, dayName, localInput, esc, feedData, timerId, lastSide, nextSide, csvRows, csvText, suggestedMilk, burpText } from '../../web/js/util.js';
 
 const MIN = 60000;
 const at = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
@@ -43,13 +43,31 @@ test('esc escapa HTML', () => {
 
 test('feedData: campos fixos, limites e last só E ou D', () => {
   const d = feedData({ start: 1, side: 'A', note: 'x'.repeat(400), by: 'y'.repeat(50), last: 'A', extra: 1 });
-  assert.deepEqual(Object.keys(d).sort(), ['by', 'byUid', 'end', 'last', 'ml', 'note', 'side', 'start', 'switched']);
+  assert.deepEqual(Object.keys(d).sort(), ['burped', 'by', 'byUid', 'end', 'last', 'milk', 'ml', 'note', 'side', 'start', 'switched']);
   assert.equal(d.note.length, 300);
   assert.equal(d.by.length, 40);
   assert.equal(d.last, null);
   assert.equal(d.end, null);
   assert.equal(d.switched, false);
   assert.equal(feedData({ start: 1, side: 'A', last: 'D' }).last, 'D');
+});
+
+test('feedData: arrotou com três estados e leite só na mamadeira', () => {
+  assert.equal(feedData({ start: 1, side: 'E' }).burped, null);
+  assert.equal(feedData({ start: 1, side: 'E', burped: false }).burped, false);
+  assert.equal(feedData({ start: 1, side: 'E', burped: 'sim' }).burped, null);
+  assert.equal(feedData({ start: 1, side: 'M', milk: 'formula' }).milk, 'formula');
+  assert.equal(feedData({ start: 1, side: 'D', milk: 'formula' }).milk, null);
+  assert.equal(feedData({ start: 1, side: 'M', milk: 'misto' }).milk, null);
+  assert.equal(burpText(true), 'arrotou');
+  assert.equal(burpText(false), 'não arrotou');
+  assert.equal(burpText(null), '');
+});
+
+test('leite sugerido: a mamadeira mais recente com tipo', () => {
+  assert.equal(suggestedMilk([]), null);
+  assert.equal(suggestedMilk([{ side: 'E' }, { side: 'M', milk: null }]), null);
+  assert.equal(suggestedMilk([{ side: 'M', milk: null }, { side: 'E' }, { side: 'M', milk: 'formula' }, { side: 'M', milk: 'breast' }]), 'formula');
 });
 
 test('timerId é o mesmo para o mesmo início', () => {
@@ -73,11 +91,11 @@ test('nextSide e lastSide', () => {
 test('CSV: cabeçalho, linhas e aspas', () => {
   const rows = csvRows([
     { start: at(2026, 12, 8, 7, 0), end: at(2026, 12, 8, 7, 15), side: 'E', ml: null, by: 'Ana', note: 'disse "oi"' },
-    { start: at(2026, 12, 8, 9, 0), end: null, side: 'M', ml: 90, by: 'Pedro', note: '' },
+    { start: at(2026, 12, 8, 9, 0), end: null, side: 'M', ml: 90, milk: 'formula', burped: true, by: 'Pedro', note: '' },
   ]);
-  assert.deepEqual(rows[0], ['data', 'inicio', 'fim', 'duracao_min', 'tipo', 'ml', 'quem', 'observacao']);
-  assert.deepEqual(rows[1].slice(1), ['07:00', '07:15', 15, 'Esquerdo', '', 'Ana', 'disse "oi"']);
-  assert.deepEqual(rows[2].slice(1), ['09:00', '', '', 'Mamadeira', 90, 'Pedro', '']);
+  assert.deepEqual(rows[0], ['data', 'inicio', 'fim', 'duracao_min', 'tipo', 'ml', 'leite', 'arrotou', 'quem', 'observacao']);
+  assert.deepEqual(rows[1].slice(1), ['07:00', '07:15', 15, 'Esquerdo', '', '', '', 'Ana', 'disse "oi"']);
+  assert.deepEqual(rows[2].slice(1), ['09:00', '', '', 'Mamadeira', 90, 'fórmula', 'sim', 'Pedro', '']);
   const txt = csvText(rows);
   assert.ok(txt.startsWith('﻿"data";"inicio"'));
   assert.ok(txt.includes('"disse ""oi"""'));

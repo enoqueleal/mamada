@@ -15,8 +15,14 @@ export const dayName=(t,today=Date.now())=>{const y=new Date(today);y.setDate(y.
 
 // last: lado em que a mamada terminou (E|D). Importa quando houve troca (side 'A').
 // byUid: uid de quem registrou (o nome em `by` fica no registro para o histórico não depender dos membros).
+// burped: arrotou (true/false) ou sem resposta (null). milk: leite da mamadeira ('breast'|'formula'), só com side 'M'.
 export const feedData=o=>({start:o.start,end:o.end??null,side:o.side,ml:o.ml??null,note:String(o.note||'').slice(0,300),by:String(o.by||'').slice(0,40),
-  byUid:o.byUid,switched:o.switched===true,last:o.last==='E'||o.last==='D'?o.last:null});
+  byUid:o.byUid,switched:o.switched===true,last:o.last==='E'||o.last==='D'?o.last:null,
+  burped:o.burped===true||o.burped===false?o.burped:null,milk:o.side==='M'&&MILK[o.milk]?o.milk:null});
+export const MILK={breast:'leite materno',formula:'fórmula'};
+// Leite sugerido para uma mamadeira nova: o da mamadeira mais recente que tenha o tipo informado.
+export const suggestedMilk=feeds=>{const f=feeds.find(x=>x.side==='M'&&MILK[x.milk]);return f?f.milk:null};
+export const burpText=b=>b===true?'arrotou':b===false?'não arrotou':'';
 // ID fixo pelo início do cronômetro: se os dois celulares encerrarem, gravam o mesmo registro (sem duplicar).
 export const timerId=start=>'t'+start;
 
@@ -29,8 +35,10 @@ export function nextSide(feeds){const f=feeds.find(x=>x.side!=='M');if(!f)return
   if(f.side==='E')return 'D';if(f.side==='D')return 'E';return f.last||null}
 
 // CSV: linhas (cabeçalho incluído) e o texto final, com BOM para o Excel abrir em UTF-8.
-export const csvRows=all=>[['data','inicio','fim','duracao_min','tipo','ml','quem','observacao']].concat(all.map(f=>[
-  new Date(f.start).toLocaleDateString('pt-BR'),hm(f.start),f.end?hm(f.end):'',f.end&&f.side!=='M'?Math.round((f.end-f.start)/60000):'',SIDES[f.side]||'',f.ml||'',f.by||'',f.note||'']));
+const csvMilk={breast:'materno',formula:'fórmula'};
+export const csvRows=all=>[['data','inicio','fim','duracao_min','tipo','ml','leite','arrotou','quem','observacao']].concat(all.map(f=>[
+  new Date(f.start).toLocaleDateString('pt-BR'),hm(f.start),f.end?hm(f.end):'',f.end&&f.side!=='M'?Math.round((f.end-f.start)/60000):'',SIDES[f.side]||'',f.ml||'',
+  f.side==='M'&&csvMilk[f.milk]||'',f.burped===true?'sim':f.burped===false?'não':'',f.by||'',f.note||'']));
 const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 export const csvText=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
 

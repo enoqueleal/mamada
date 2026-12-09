@@ -173,3 +173,24 @@ input,select,textarea{font-size:16px;padding:10px 12px;border-radius:12px;border
 .tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--Lbg);color:var(--L);font-size:12px;font-weight:800}
 .f h3{margin:4px 0 0;font-size:15px;color:var(--mute)}
 
+
+/* botões de escolha (arrotou, leite): um marcado ou nenhum */
+.field{display:grid;gap:6px}
+.flbl{font-weight:700;font-size:14px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.seg button{background:var(--bg);border:1.5px solid var(--line);color:var(--ink);font-weight:800}
+.seg button[aria-pressed="true"]{background:var(--Lbg);border-color:var(--L);color:var(--L)}
+.seg.lg button{min-height:56px;font-size:18px}
+.done{text-align:center;justify-items:center}
+.f.done h3{margin:6px 0 0;font-family:"Baloo 2",Nunito,sans-serif;font-size:24px;color:var(--ink)}
+.done .seg{width:100%}
+.mk{display:inline-block;padding:0 8px;border-radius:99px;font-size:12px;font-weight:800;background:var(--Bbg);color:var(--B);margin-left:4px}
+.mk.no{background:var(--line);color:var(--mute)}
+
+/* interruptor */
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+.switch small{display:block;font-weight:600;font-size:13px;color:var(--mute)}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;min-height:0;padding:0;border-radius:99px;background:var(--line);border:0;position:relative;cursor:pointer;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked{background:var(--L)}
+.switch input:checked::after{transform:translateX(20px)}

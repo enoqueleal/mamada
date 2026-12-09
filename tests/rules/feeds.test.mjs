@@ -71,6 +71,24 @@ test('formato da mamada', async () => {
   await assertFails(setDoc(doc(db, 'families/helena/state/now'), feed('ana', { extra: 1 })));
 });
 
+test('arrotou e leite da mamadeira', async () => {
+  const db = as(ana);
+  const p = id => doc(db, `families/helena/feeds/${id}`);
+  await assertSucceeds(setDoc(p('m1'), feed('ana', { side: 'M', end: null, ml: 90, milk: 'breast', burped: false })));
+  await assertSucceeds(setDoc(p('m2'), feed('ana', { side: 'M', end: null, ml: 60, milk: 'formula', burped: true })));
+  await assertSucceeds(setDoc(p('m3'), feed('ana', { side: 'M', end: null, ml: 60, milk: null })));   // mamadeira antiga, sem tipo
+  await assertSucceeds(updateDoc(p('m1'), { burped: true }));                                           // responder depois de encerrar
+  await assertFails(setDoc(p('x1'), feed('ana', { side: 'E', milk: 'formula' })));                       // leite em mamada no peito
+  await assertFails(setDoc(p('x2'), feed('ana', { side: 'M', end: null, milk: 'misto' })));
+  await assertFails(setDoc(p('x3'), feed('ana', { burped: 'sim' })));
+  await assertFails(updateDoc(p('m1'), { side: 'E' }));                                                   // vira peito sem zerar o leite
+  // Aparelho com a versão anterior: grava sem os campos novos.
+  const { burped, milk, ...antigo } = feed('ana');
+  await assertSucceeds(setDoc(p('v1'), antigo));
+  await assertSucceeds(setDoc(doc(db, 'families/helena/state/now'), antigo));
+  await assertSucceeds(setDoc(doc(db, 'families/helena/state/now'), feed('ana', { end: null })));
+});
+
 test('só existe o cronômetro state/now', async () => {
   await assertFails(setDoc(doc(as(ana), 'families/helena/state/outro'), feed('ana')));
 });

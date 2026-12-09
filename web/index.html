@@ -135,13 +135,27 @@
       <label id="lDur">Duração (min)<input type="number" id="fDur" min="0" max="240" inputmode="numeric"></label>
     </div>
     <label id="lMl">Quantidade (ml)<input type="number" id="fMl" min="0" max="500" inputmode="numeric"></label>
-    <label>Observação<textarea id="fNote" rows="2" maxlength="300" placeholder="ex.: arrotou bem, dormiu no fim"></textarea></label>
+    <div class="field" id="lMilk"><span class="flbl" id="fMilkL">Leite</span>
+      <div class="seg" id="fMilk" role="group" aria-labelledby="fMilkL"><button type="button" data-v="breast" aria-pressed="false">Materno</button><button type="button" data-v="formula" aria-pressed="false">Fórmula</button></div></div>
+    <div class="field"><span class="flbl" id="fBurpL">Arrotou?</span>
+      <div class="seg" id="fBurp" role="group" aria-labelledby="fBurpL"><button type="button" data-v="true" aria-pressed="false">Sim</button><button type="button" data-v="false" aria-pressed="false">Não</button></div></div>
+    <label>Observação<textarea id="fNote" rows="2" maxlength="300" placeholder="ex.: dormiu no fim, regurgitou um pouco"></textarea></label>
+    <p class="err" id="fErr" aria-live="polite"></p>
     <div class="fbtns">
       <button type="button" class="del" id="fDel">Apagar</button>
       <button type="button" class="btn2" id="fCancel">Cancelar</button>
       <button type="submit" class="prim">Salvar</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="doneDlg" class="sheet" tabindex="-1" autofocus>
+  <div class="sh"><h2>Mamada salva</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="f done">
+    <p class="pill" id="kSum"></p>
+    <h3 id="kBurpL">Arrotou?</h3>
+    <div class="seg lg" id="kBurp" role="group" aria-labelledby="kBurpL"><button type="button" data-v="true">Sim</button><button type="button" data-v="false">Não</button></div>
+  </div>
 </dialog>
 
 <dialog id="babyView" tabindex="-1" autofocus class="sheet">
@@ -191,6 +205,7 @@
     <div class="acct" id="sAcct"></div>
     <label>Nome que aparece nos registros
       <span class="inline"><input id="sName" maxlength="40" required><button type="submit" class="prim">Salvar</button></span></label>
+    <label class="switch"><span>Perguntar se arrotou ao encerrar<small>Abre a pergunta depois de "Encerrar", neste aparelho.</small></span><input type="checkbox" id="sAskBurp" role="switch"></label>
   </form>
 </dialog>
 
