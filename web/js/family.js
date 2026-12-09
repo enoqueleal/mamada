@@ -61,13 +61,13 @@ export function openDiary(){
 }
 export function closeDiary(keepFamily=false){
   unsubs.forEach(u=>u());unsubs=[];stopFeeds();stopGrowth();S.members=new Map();
-  if(!keepFamily){S.familyId=null;S.family=null;document.title='Diário de Mamadas'}
+  if(!keepFamily){S.familyId=null;S.family=null;document.title='Baby Evolution'}
 }
 export function renderHeader(){
   if(!S.family)return;
   $('hBaby').textContent=S.family.babyName;
   $('hAge').textContent=babyAge(S.family.babyBirthDate);
-  document.title=S.family.babyName+' · Diário de Mamadas';
+  document.title=S.family.babyName+' · Baby Evolution';
 }
 
 /* ---------- bebê: consulta para todos, edição só para a responsável ---------- */

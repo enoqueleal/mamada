@@ -6,8 +6,8 @@ import { S, nav, refs } from './state.js';
 import { firstName } from './util.js';
 import { pendingInvite } from './invites.js';
 
-const TXT_IN='Registre as mamadas do seu bebê e acompanhe junto com quem cuida dele.';
-const TXT_INVITE='Você recebeu um convite para um Diário de Mamadas. Entre com o Google para aceitar.';
+const TXT_IN='Registre as mamadas e o crescimento do seu bebê e acompanhe junto com quem cuida dele.';
+const TXT_INVITE='Você recebeu um convite para acompanhar um bebê no Baby Evolution. Entre com o Google para aceitar.';
 const NO_NET_FIRST='Sem internet. Conecte-se para abrir o diário pela primeira vez neste aparelho.';
 const BABY_KEY='mamadas.baby';   // nome do bebê da última leitura, para o aviso de perda de acesso
 

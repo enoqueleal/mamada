@@ -31,7 +31,7 @@ gcloud services enable --project "$PROJECT" \
 echo "• Conta de serviço $SA…"
 gcloud iam service-accounts describe "$SA" --project "$PROJECT" >/dev/null 2>&1 \
   || gcloud iam service-accounts create "$SA_NAME" --project "$PROJECT" \
-       --display-name "GitHub Actions - deploy do Diário de Mamadas"
+       --display-name "GitHub Actions - deploy do Baby Evolution"
 
 echo "• Permissões mínimas para publicar o site e as regras…"
 for role in roles/firebasehosting.admin roles/firebaserules.admin roles/datastore.viewer \

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy do Diário de Mamadas V2 (Firebase Hosting + regras do Firestore).
+# Deploy do Baby Evolution (Firebase Hosting + regras do Firestore).
 # Uso: ./deploy.sh
 set -euo pipefail
 cd "$(dirname "$0")"

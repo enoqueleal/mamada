@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Diário de Mamadas",
-  "short_name": "Mamadas",
-  "description": "Registro compartilhado das mamadas do bebê",
+  "name": "Baby Evolution",
+  "short_name": "Baby Evolution",
+  "description": "Mamadas e crescimento do bebê, junto com quem cuida dele",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

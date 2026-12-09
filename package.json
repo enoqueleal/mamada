@@ -2,7 +2,7 @@
   "name": "diario-mamadas-v2",
   "private": true,
   "type": "module",
-  "description": "Testes do Diário de Mamadas (o app em web/ não tem build).",
+  "description": "Testes do Baby Evolution (o app em web/ não tem build).",
   "scripts": {
     "test": "npm run test:unit && npm run test:rules",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",

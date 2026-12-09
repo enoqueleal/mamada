@@ -77,7 +77,7 @@ function later(){dropInvite();current=null;nav.route({skipInvite:true})}
 
 /* ---------- criar e compartilhar (só a responsável) ---------- */
 let link='';
-const inviteText=()=>'Você recebeu um convite para acompanhar as mamadas de '+S.family.babyName+' no Diário de Mamadas. O convite vale por 7 dias.';
+const inviteText=()=>'Você recebeu um convite para acompanhar as mamadas de '+S.family.babyName+' no Baby Evolution. O convite vale por 7 dias.';
 async function createInvite(){
   if(!isOwner())return;
   const b=$('pInvite');b.disabled=true;
@@ -105,7 +105,7 @@ async function copyLink(){
 }
 async function share(){
   if(!navigator.share){copyLink();return}
-  try{await navigator.share({title:'Diário de Mamadas',text:inviteText(),url:link})}
+  try{await navigator.share({title:'Baby Evolution',text:inviteText(),url:link})}
   catch(e){if(!e||e.name!=='AbortError')copyLink()}
 }
 

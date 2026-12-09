@@ -1,6 +1,6 @@
 # Guia técnico
 
-Instruções para colocar o Diário de Mamadas no ar e mantê-lo. Para saber o que o app faz, veja o [README](../README.md).
+Instruções para colocar o Baby Evolution no ar e mantê-lo. Para saber o que o app faz, veja o [README](../README.md).
 
 ## Como funciona
 

@@ -1,8 +1,8 @@
-# Diário de Mamadas
+# Baby Evolution
 
-Um aplicativo simples para registrar as mamadas do bebê e acompanhar junto com quem cuida dele: o pai, a mãe, a avó, a babá, cada um no seu celular.
+Um aplicativo simples para registrar as mamadas e o crescimento do bebê e acompanhar junto com quem cuida dele: o pai, a mãe, a avó, a babá, cada um no seu celular.
 
-Nas primeiras semanas, é difícil lembrar a que horas o bebê mamou, por quanto tempo e em qual peito. O Diário de Mamadas guarda isso por vocês. Tudo o que uma pessoa registra aparece na hora no celular das outras.
+Nas primeiras semanas, é difícil lembrar a que horas o bebê mamou, por quanto tempo e em qual peito. O Baby Evolution guarda isso por vocês. Tudo o que uma pessoa registra aparece na hora no celular das outras.
 
 Qualquer família pode usar: cada bebê tem o seu diário, e só as pessoas convidadas veem os registros.
 
