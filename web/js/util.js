@@ -177,3 +177,45 @@ export function moveTarget({host,domain,path='/',search='',hash='',invite=null})
   if(invite&&!p.has('convite'))p.set('convite',invite);
   return 'https://'+domain+path+'?'+p.toString()+hash;
 }
+
+/* ---------- pesquisa de satisfação e opiniões ---------- */
+// Estado no aparelho, por conta: { firstSeen, saved, nextAt, dismissals }. Datas no formato AAAA-MM-DD.
+export const SURVEY = { minDays: 7, minSaved: 10, againDays: 90, laterDays: 14, maxDismissals: 3 };
+export const addDays = (iso, n) => { const t = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) + n * DAY_MS);
+  return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()) };
+// Estado guardado (ou nada) → estado completo; a primeira abertura de um diário marca firstSeen.
+export const surveyState = (s, today) => ({
+  firstSeen: s && isIsoDate(s.firstSeen) ? s.firstSeen : today,
+  saved: s && Number.isInteger(s.saved) && s.saved > 0 ? s.saved : 0,
+  nextAt: s && isIsoDate(s.nextAt) ? s.nextAt : null,
+  dismissals: s && Number.isInteger(s.dismissals) && s.dismissals > 0 ? s.dismissals : 0,
+});
+export const surveyCount = (s, today) => { const st = surveyState(s, today); return { ...st, saved: st.saved + 1 } };
+export const surveyAnswered = (s, today) => ({ ...surveyState(s, today), nextAt: addDays(today, SURVEY.againDays), dismissals: 0 });
+export const surveyDismissed = (s, today) => { const st = surveyState(s, today);
+  return { ...st, nextAt: addDays(today, SURVEY.laterDays), dismissals: st.dismissals + 1 } };
+export function surveyDue(s, { today, enabled = true }) {
+  if (!enabled || !s) return false;
+  const st = surveyState(s, today);
+  return daysBetween(st.firstSeen, today) >= SURVEY.minDays && st.saved >= SURVEY.minSaved
+    && (st.nextAt === null || today >= st.nextAt) && st.dismissals < SURVEY.maxDismissals;
+}
+
+export const FEEDBACK_MAX = 1000;
+export const FEEDBACK_KINDS = { praise: 'Elogio', problem: 'Problema', idea: 'Ideia', other: 'Outro' };
+// Valida e monta a opinião (sem createdAt, gravado com o horário do servidor). Devolve { error } ou { data }.
+export function feedbackInput({ source, score = null, category = null, message = '', withEmail = false },
+  { uid, email = null, appVersion = '', installed = false }) {
+  const sc = score == null || score === '' ? null : Number(score);
+  const msg = String(message ?? '').trim().slice(0, FEEDBACK_MAX);
+  if (sc !== null && !(Number.isInteger(sc) && sc >= 1 && sc <= 5)) return { error: 'Escolha uma nota' };
+  if (source === 'survey') { if (sc === null) return { error: 'Escolha uma nota' } }
+  else if (source === 'menu') {
+    if (!FEEDBACK_KINDS[category]) return { error: 'Escolha o tipo da mensagem' };
+    if (msg.replace(/\s/g, '').length < 3) return { error: 'Escreva sua mensagem' };
+  } else return { error: 'Origem inválida' };
+  return { data: { uid, source, score: sc, category: source === 'menu' ? category : null, message: msg,
+    email: withEmail && email ? email : null, appVersion: String(appVersion || '').slice(0, 30), installed: !!installed } };
+}
+// Link de "Indicar a outra família": a landing (site.json) ou, sem ela, o endereço do app.
+export const shareUrl = ({ landing = null, domain = null, origin }) => landing || (domain ? 'https://' + domain : origin);

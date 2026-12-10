@@ -13,7 +13,7 @@ export const S={
 export const isOwner=()=>!!(S.family&&S.user&&S.family.ownerUid===S.user.uid);
 export const myName=()=>S.profile&&S.profile.name||'';
 
-export const nav={};   // route, openDiary, closeDiary, welcome, invite: preenchidos em main.js
+export const nav={};   // route, openDiary, closeDiary, welcome, invite, feedSaved…: preenchidos em main.js
 
 export const refs={
   user:()=>doc(db,'users',S.user.uid),

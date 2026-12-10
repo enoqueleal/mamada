@@ -10,17 +10,21 @@ import { moveTarget } from './util.js';
 export { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut }
   from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 export { collection, doc, getDoc, getDocs, getDocFromServer, getDocsFromServer, setDoc, updateDoc, deleteDoc,
-  onSnapshot, query, where, orderBy, limit, writeBatch, runTransaction }
+  onSnapshot, query, where, orderBy, limit, writeBatch, runTransaction, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 
 const DEV=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-// Domínio do app (site.json, gerado pelo deploy a partir de APP_DOMAIN); sem ele, o endereço em que o app abriu.
-const siteP=fetch('/site.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>j&&typeof j.domain==='string'?j.domain:null).catch(()=>null);
+// site.json, gerado pelo deploy: domínio do app (APP_DOMAIN) e endereço da landing (LANDING_DOMAIN), os dois opcionais.
+const str=v=>typeof v==='string'&&v?v:null;
+const siteP=fetch('/site.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
+  .then(j=>({domain:str(j&&j.domain),landing:/^https:\/\/[A-Za-z0-9.-]+$/.test(str(j&&j.landing)||'')?j.landing:null}));
 let cfg;
 try{
   const r=await fetch('/__/firebase/init.json');if(!r.ok)throw 0;cfg=await r.json();
 }catch(e){gate('Não consegui carregar a configuração. Abra o app com internet ao menos uma vez.');throw e}
-export const siteDomain=await siteP;
+const site=await siteP;
+export const siteDomain=site.domain;   // sem ele, o endereço em que o app abriu
+export const siteLanding=site.landing; // link de "Indicar a outra família"; sem ele, o endereço do app
 // Login no mesmo domínio do app (…web.app ou o domínio próprio): evita bloqueio de cookies de terceiros (Safari/iOS).
 if(!DEV)cfg.authDomain=location.host;
 export const app=initializeApp(cfg);   // inclui o measurementId do Analytics, vindo do init.json

@@ -8,6 +8,7 @@ import { openPeople } from './members.js';
 import { openGrowth } from './growth.js';
 import { openSettings, exportCsv } from './settings.js';
 import { whenLoaded, openForm, suggestedSide } from './feeds.js';
+import { openFeedback } from './feedback.js';
 
 /* ---------- menu ---------- */
 function openMenu(){
@@ -65,6 +66,7 @@ export function initShell(){
   $('mGrowth').addEventListener('click',fromMenu(()=>openGrowth()));
   $('mPeople').addEventListener('click',fromMenu(()=>openPeople()));
   $('mSettings').addEventListener('click',fromMenu(()=>openSettings()));
+  $('mFeedback').addEventListener('click',fromMenu(()=>openFeedback('menu')));
   $('mPriv').addEventListener('click',fromMenu(openPrivacy));
   $('mExport').addEventListener('click',()=>{hide($('drawer'));exportCsv()});
   $('mInstall').addEventListener('click',()=>{if(bip)hide($('drawer'));install()});

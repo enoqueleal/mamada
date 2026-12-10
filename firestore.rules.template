@@ -220,6 +220,30 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.createdBy == uid();
     }
 
+    /* ---------- opiniões: feedback/{id} ---------- */
+    // Só envio. Ninguém lê pelo app (nem quem enviou): quem mantém o app lê pelo console do Firebase.
+    // Sem id do diário nem dados do bebê: a opinião é sobre o app.
+
+    function validFeedback(d) {
+      return d.keys().hasOnly(['uid', 'source', 'score', 'category', 'message', 'email', 'appVersion', 'installed', 'createdAt'])
+        && d.keys().hasAll(['uid', 'source', 'score', 'category', 'message', 'email', 'appVersion', 'installed', 'createdAt'])
+        && d.uid == uid()
+        && d.source in ['survey', 'menu']
+        && ((d.score is int && d.score >= 1 && d.score <= 5) || (d.score == null && d.source == 'menu'))
+        && ((d.source == 'survey' && d.category == null)
+            || (d.source == 'menu' && d.category in ['praise', 'problem', 'idea', 'other']))
+        && text(d.message, 1000)
+        && (d.source == 'survey' || d.message.size() >= 1)
+        && (d.email == null || d.email == request.auth.token.email)
+        && text(d.appVersion, 30)
+        && d.installed is bool
+        && d.createdAt == request.time;
+    }
+
+    match /feedback/{id} {
+      allow create: if signedIn() && validFeedback(request.resource.data);
+    }
+
     // Qualquer outro caminho (inclusive feeds e state/now da raiz, da versão anterior) é negado.
   }
 }

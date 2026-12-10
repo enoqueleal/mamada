@@ -222,3 +222,23 @@ input,select,textarea{font-size:16px;padding:10px 12px;border-radius:12px;border
 .gd{color:var(--B);font-weight:800}
 .gempty .empty{padding:18px 10px 8px}
 .wline{width:100%;text-align:left;background:var(--Bbg);color:var(--B);border-radius:16px;min-height:48px;padding:0 14px}
+
+/* pesquisa de satisfação e opiniões */
+.survey{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 10px 14px 16px;margin-top:22px}
+.svh{display:flex;align-items:flex-start;gap:6px}
+.svh h2{flex:1;font-size:19px;padding-top:8px}
+.svh .x{margin-top:-2px}
+.faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.survey .faces{margin-right:6px}
+.faces button{min-height:52px;padding:0;font-size:28px;line-height:1;background:var(--bg);border:1.5px solid var(--line);border-radius:16px}
+.faces button[aria-pressed="true"]{background:var(--Lbg);border-color:var(--L)}
+.fbw{display:grid;gap:12px}
+.fbw[hidden]{display:none}
+.kinds{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:420px){.kinds{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fbm{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);font-weight:600}
+.fbm small:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
+.check{display:flex;align-items:center;gap:10px;font-size:15px;overflow-wrap:anywhere}
+.check input{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--L)}
+.fbw.done{text-align:center;justify-items:center}
+.fbw.done h3{margin:6px 0 0;font-family:"Baloo 2",Nunito,sans-serif;font-size:22px;line-height:1.2;color:var(--ink)}

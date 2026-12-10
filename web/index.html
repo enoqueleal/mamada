@@ -33,6 +33,7 @@
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
   <symbol id="i-growth" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V8M17 16V5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></symbol>
 </svg>
 <section class="gate" id="gate">
   <img src="icons/icon-192.png" alt="">
@@ -105,6 +106,11 @@
   <div class="bars" id="bars" role="group" aria-label="Mamadas por dia, últimos 7 dias"></div>
   <div class="barl" id="barl"></div>
 
+  <section class="survey" id="survey" hidden aria-labelledby="svT">
+    <div class="svh"><h2 id="svT">Como está sendo usar o Baby Evolution?</h2><button type="button" class="x" id="svNo" aria-label="Agora não"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="faces" id="svFaces" role="group" aria-labelledby="svT"><button type="button" data-v="1" aria-pressed="false" aria-label="Nota 1 de 5">😞</button><button type="button" data-v="2" aria-pressed="false" aria-label="Nota 2 de 5">🙁</button><button type="button" data-v="3" aria-pressed="false" aria-label="Nota 3 de 5">😐</button><button type="button" data-v="4" aria-pressed="false" aria-label="Nota 4 de 5">🙂</button><button type="button" data-v="5" aria-pressed="false" aria-label="Nota 5 de 5">😍</button></div>
+  </section>
+
   <h2 style="font-size:22px;margin-top:30px" id="hTitle">Últimas mamadas</h2>
   <div class="hist" id="hist"></div>
   <button class="btn2 wide more" id="bAll" hidden>Ver todas as mamadas</button>
@@ -119,6 +125,7 @@
     <button type="button" id="mPeople"><svg class="i"><use href="#i-people"/></svg>Pessoas do diário</button>
     <button type="button" id="mExport"><svg class="i"><use href="#i-down"/></svg>Exportar CSV</button>
     <button type="button" id="mSettings"><svg class="i"><use href="#i-sliders"/></svg>Ajustes</button>
+    <button type="button" id="mFeedback"><svg class="i"><use href="#i-chat"/></svg>Enviar opinião</button>
     <button type="button" id="mInstall" hidden><svg class="i"><use href="#i-install"/></svg>Instalar o app</button>
     <button type="button" id="mPriv"><svg class="i"><use href="#i-shield"/></svg>Privacidade</button>
   </nav>
@@ -251,6 +258,33 @@
     <label>Nome que aparece nos registros
       <span class="inline"><input id="sName" maxlength="40" required><button type="submit" class="prim">Salvar</button></span></label>
     <label class="switch"><span>Perguntar se arrotou ao encerrar<small>Abre a pergunta depois de "Encerrar", neste aparelho.</small></span><input type="checkbox" id="sAskBurp" role="switch"></label>
+    <label class="switch"><span>Pedir minha opinião de vez em quando<small>Uma pergunta rápida depois de salvar uma mamada, neste aparelho.</small></span><input type="checkbox" id="sAskSurvey" role="switch"></label>
+  </form>
+</dialog>
+
+<dialog id="fbDlg" tabindex="-1" autofocus class="sheet" data-keep>
+  <div class="sh"><h2 id="fbTitle">Sua opinião</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <form class="f" id="fbFrm" novalidate>
+    <div class="fbw" id="fbForm">
+      <div class="field" id="fbKindW"><span class="flbl" id="fbKindL">Tipo</span>
+        <div class="seg kinds" id="fbKind" role="group" aria-labelledby="fbKindL"><button type="button" data-v="praise" aria-pressed="false">Elogio</button><button type="button" data-v="problem" aria-pressed="false">Problema</button><button type="button" data-v="idea" aria-pressed="false">Ideia</button><button type="button" data-v="other" aria-pressed="false">Outro</button></div></div>
+      <div class="field"><span class="flbl" id="fbScoreL">Sua nota</span>
+        <div class="faces" id="fbScore" role="group" aria-labelledby="fbScoreL"><button type="button" data-v="1" aria-pressed="false" aria-label="Nota 1 de 5">😞</button><button type="button" data-v="2" aria-pressed="false" aria-label="Nota 2 de 5">🙁</button><button type="button" data-v="3" aria-pressed="false" aria-label="Nota 3 de 5">😐</button><button type="button" data-v="4" aria-pressed="false" aria-label="Nota 4 de 5">🙂</button><button type="button" data-v="5" aria-pressed="false" aria-label="Nota 5 de 5">😍</button></div></div>
+      <label><span id="fbMsgL">O que podemos melhorar?</span><textarea id="fbMsg" rows="4" maxlength="1000" aria-describedby="fbHelp fbCount"></textarea>
+        <span class="fbm"><small id="fbHelp"></small><small id="fbCount" aria-live="polite"></small></span></label>
+      <label class="check"><input type="checkbox" id="fbMail"><span id="fbMailL">Pode me responder por e-mail</span></label>
+      <p class="err" id="fbErr" aria-live="polite"></p>
+      <div class="fbtns">
+        <button type="button" class="btn2" id="fbSkip">Pular</button>
+        <button type="submit" class="prim" id="fbSend">Enviar</button>
+      </div>
+    </div>
+    <div class="fbw done" id="fbThanks" hidden>
+      <h3>Obrigado! Sua opinião ajuda a melhorar o app.</h3>
+      <p id="fbOff" hidden>Ela será enviada quando a internet voltar.</p>
+      <button type="button" class="btn2 wide" id="fbShare" hidden><svg class="i"><use href="#i-share"/></svg>Indicar a outra família</button>
+      <button type="button" class="prim wide" data-close>Fechar</button>
+    </div>
   </form>
 </dialog>
 

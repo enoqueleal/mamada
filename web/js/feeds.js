@@ -175,7 +175,8 @@ export function initFeeds(){
     const s=b.dataset.side;if(s==='M'){openForm(null,'M');return}
     buzz();setNow({start:Date.now(),side:s,by:myName(),byUid:S.user.uid,switched:false});toast('Cronômetro iniciado')}));
   $('bSwap').addEventListener('click',()=>{if(!now)return;buzz();setNow({...now,side:now.side==='E'?'D':'E',switched:true});toast('Trocou de lado')});
-  $('bStop').addEventListener('click',()=>{if(!now)return;buzz();const n=now,end=Date.now();stopTimer(n,end);askAfterStop(n,end)});
+  $('bStop').addEventListener('click',()=>{if(!now)return;buzz();const n=now,end=Date.now();stopTimer(n,end);askAfterStop(n,end);
+    nav.feedSaved&&nav.feedSaved({fromTimer:true})});
   initChoice($('kBurp'),{toggle:false});
   $('kBurp').addEventListener('choice',e=>{const id=doneId,v=toBool(e.detail);doneId=null;hide($('doneDlg'));if(!id||v===null)return;
     updateDoc(doc(refs.feeds(),id),{burped:v}).catch(fail);toast('Anotado')});
@@ -215,5 +216,6 @@ export function initFeeds(){
       note:$('fNote').value.trim(),by:old?old.by||'':myName(),byUid:old?old.byUid||S.user.uid:S.user.uid,last,
       burped:toBool(getChoice($('fBurp'))),milk});
     if(!old)track('feed_saved',{source:m?'bottle':'manual'});
-    hide($('dlg'));toast('Salvo')});
+    hide($('dlg'));toast('Salvo');
+    if(!old&&nav.feedSaved)nav.feedSaved({running:!!now})});
 }

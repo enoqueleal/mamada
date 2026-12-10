@@ -4,11 +4,13 @@ import { $, store, toast, show, hide } from './ui.js';
 import { S, refs } from './state.js';
 import { localInput, csvRows, csvText } from './util.js';
 import { ASK_BURP, askBurp } from './feeds.js';
+import { ASK_SURVEY, askSurvey, surveyOff } from './feedback.js';
 
 export function openSettings(opts){
   $('sAcct').textContent='Conectado como '+(S.user&&S.user.email||'');
   $('sName').value=S.profile?S.profile.name:'';
   $('sAskBurp').checked=askBurp();
+  $('sAskSurvey').checked=askSurvey();
   show($('setup'),opts);
 }
 // Nome em users/{uid} e no membro, numa só escrita (funciona sem internet).
@@ -36,4 +38,5 @@ export function initSettings(){
   $('sFrm').addEventListener('submit',saveName);
   // Vale na hora, só neste aparelho.
   $('sAskBurp').addEventListener('change',e=>store.set(ASK_BURP,e.target.checked));
+  $('sAskSurvey').addEventListener('change',e=>{store.set(ASK_SURVEY,e.target.checked);if(!e.target.checked)surveyOff()});
 }

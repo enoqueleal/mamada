@@ -65,6 +65,7 @@ A autenticação não usa chave (Workload Identity Federation): o GitHub troca u
    | Variable (opcional) | `APP_DOMAIN` | domínio próprio do app, ex.: `web.babyevolution.app` (seção 4) |
    | Variable (opcional) | `LANDING_SITE` | ID do site da landing page no Firebase Hosting, ex.: `babyevolution` (seção 5) |
    | Variable (opcional) | `LANDING_GA_ID` | ID do Google Analytics da landing, ex.: `G-ABC123XYZ` (seção 5) |
+   | Variable (opcional) | `LANDING_DOMAIN` | domínio da landing, ex.: `babyevolution.app`; é o link de "Indicar a outra família" no app (seção 5) |
 
 4. Faça um push na `main`, ou abra **Actions → Deploy → Run workflow**.
 
@@ -93,8 +94,9 @@ A pasta `landing/` é a página de apresentação do Baby Evolution, em `babyevo
 2. **Google Analytics (opcional):** na propriedade do GA que o app já usa, crie um **fluxo de dados da Web** para `babyevolution.app` e defina `LANDING_GA_ID` com o ID dele (`G-…`). Sem ele, a landing não carrega nada do Google nem mostra a faixa de cookies. Com ele, o GA usa o Consent Mode v2: mede sem cookies até a pessoa tocar em "Aceitar" e registra os eventos `open_app`, `language_switch` e `faq_open`.
 3. **Domínio raiz:** no site do app, remova `babyevolution.app` (que redirecionava para `web.`). No site da landing, adicione `babyevolution.app` **sem** redirecionamento e ajuste no Cloudflare o TXT `hosting-site=` para o ID novo (e o A, se mudar), em "DNS only". A raiz fica fora do ar até o certificado sair (minutos, às vezes horas); o app em `web.` não é afetado.
 4. **`www` (opcional):** adicione `www.babyevolution.app` ao site da landing, redirecionando para `babyevolution.app`.
-5. **Contato:** no Cloudflare, **Email → Email Routing**: ative e crie `contato@babyevolution.app`, encaminhando para o e-mail de quem mantém o app. O Cloudflare cria sozinho os registros MX e SPF.
+5. **Contato:** crie a caixa `contato@babyevolution.app` num serviço de e-mail (o Baby Evolution usa o Resend; o Email Routing do Cloudflare também serve) e adicione no Cloudflare os registros MX, SPF e DKIM que o serviço mostrar.
 6. **Google:** no Branding do OAuth, a página inicial passa a ser `https://babyevolution.app`; no Search Console, envie `https://babyevolution.app/sitemap.xml`.
+7. **Link de indicação:** defina `LANDING_DOMAIN=babyevolution.app`. O deploy grava `"landing":"https://babyevolution.app"` em `web/site.json`, e o botão "Indicar a outra família" do app passa a compartilhar a landing. Sem a variável, ele compartilha o endereço do app.
 
 **Imagens da landing.** As telas do app em `landing/img/` (claro e escuro), as prévias de compartilhamento (`og-pt.png`, `og-en.png`) e o QR code saem de um script, com uma família fictícia nos emuladores. Rode de novo quando o visual do app mudar:
 
@@ -124,6 +126,7 @@ families/{familyId}/feeds/{id}     → { start, end, side: E|D|A|M, ml, note, by
 families/{familyId}/state/now      → cronômetro em andamento (some quando a mamada é encerrada)
 families/{familyId}/growth/{id}    → { date: AAAA-MM-DD, weightG|null, lengthCm|null, headCm|null, note, by, byUid, createdAt } (pelo menos uma medida)
 invites/{código}                   → { familyId, babyName, createdBy, createdByName, createdAt, expiresAt, usedBy|null, usedAt|null }
+feedback/{id}                      → { uid, source: survey|menu, score: 1-5|null, category: praise|problem|idea|other|null, message, email|null, appVersion, installed, createdAt }
 feeds/{id}, state/now              → versão anterior: sem acesso (pode ser apagada pelo console)
 ```
 
@@ -134,6 +137,8 @@ feeds/{id}, state/now              → versão anterior: sem acesso (pode ser ap
 - `burped`: se o bebê arrotou; `null` é sem resposta (inclusive nos registros antigos). `milk`: leite da mamadeira, só com `side: M`. Os três (`last`, `burped` e `milk`) são opcionais nas regras, para aceitar registros antigos e aparelhos com a versão anterior.
 - Uma mamada encerrada pelo cronômetro usa o ID `t` + horário de início. Se os dois aparelhos encerrarem a mesma mamada, o registro não duplica.
 - Para ver ou editar os dados: **Firestore Database → Dados**, no console.
+- **Opiniões (`feedback`):** só de envio. Ninguém lê pelo app, nem quem enviou. Para ler, abra **Firestore Database → Dados → `feedback`** no console. Não chega aviso de opinião nova: confira de vez em quando. `source` diz de onde veio (`survey`, a pergunta depois de uma mamada; `menu`, ☰ → Enviar opinião); `email` só vem preenchido quando a pessoa marcou "Pode me responder por e-mail"; `appVersion` é a `VERSION` do `sw.js`; `createdAt` é um Timestamp do servidor. Para atender a um pedido de exclusão, filtre por `uid` e apague os documentos. Spam se apaga pelo console, selecionando os documentos.
+- **Pesquisa de satisfação:** aparece depois de salvar uma mamada, com pelo menos 7 dias e 10 mamadas desde a primeira abertura no aparelho, e volta 90 dias depois de uma resposta ou 14 dias depois de "Agora não" (para de vez depois de 3). O estado fica no aparelho (`localStorage`, `mamadas.survey.{uid}`). A taxa de resposta, no Analytics: `feedback_sent` com `source=survey` dividido por `feedback_prompt_shown`.
 - **Backup:** use **☰ → Exportar CSV** no app, que exporta todos os registros. Backups automáticos do Firestore exigem o plano Blaze.
 - **Limites do plano gratuito:** 50 mil leituras e 20 mil gravações por dia.
 
@@ -167,14 +172,14 @@ Sobe os emuladores do Auth, do Firestore e do Hosting (projeto de demonstração
 deploy.sh                       gera as regras e publica (app, landing e regras); usado também pelo CI
 .github/workflows/deploy.yml    deploy automático a cada push na main
 scripts/setup-github-deploy.sh  configuração única do acesso sem chave GitHub → Google
-config.example.env              modelo do config.env (projeto, domínio próprio e landing)
+config.example.env              modelo do config.env (projeto, domínios e landing)
 firestore.rules.template        regras de segurança; a lista de e-mails é preenchida no deploy
 firebase.json                   configuração do Hosting (alvos app e landing) e do Firestore
 web/index.html                  a marcação do app
 web/app.css                     os estilos
 web/js/                         o código do app em módulos ES, sem build (SDK do Firebase 13.2.0 via CDN, só em firebase.js)
 web/privacidade.html            página de privacidade (abre sem login)
-web/site.json                   domínio do app, gerado pelo deploy a partir de APP_DOMAIN (fora do repositório)
+web/site.json                   domínio do app e da landing, gerado pelo deploy (APP_DOMAIN, LANDING_DOMAIN; fora do repositório)
 web/sw.js                       service worker (o app abre sem internet)
 web/manifest.webmanifest        manifesto do PWA
 web/icons/                      ícones
