@@ -23,7 +23,7 @@ Conheça o app em [babyevolution.app](https://babyevolution.app).
 - **Baixar tudo em uma planilha**, para guardar uma cópia ou mostrar ao pediatra.
 - **Ver a idade do bebê** no topo da tela, em semanas nos primeiros meses, como os pediatras costumam falar.
 - **Convidar quem cuida do bebê** por um link, que dá para mandar pelo WhatsApp.
-- **Dar sua opinião** sobre o app em **☰ → Enviar opinião**: um elogio, um problema ou uma ideia. De vez em quando, depois de salvar uma mamada, o app também pergunta como está sendo usá-lo; dá para desligar em Ajustes.
+- **Dar sua opinião** sobre o app em **☰ → Enviar opinião**: um elogio, um problema ou uma ideia. De vez em quando, depois de salvar uma mamada, o app também pergunta como está sendo usá-lo; dá para desligar essa pergunta em Ajustes.
 
 ## Feito para a rotina com um bebê
 
