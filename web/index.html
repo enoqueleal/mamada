@@ -33,6 +33,7 @@
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
   <symbol id="i-growth" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V8M17 16V5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v7h14v-7M12 8v12M12 8c-1.5-3-5-4-5-1.5S10.5 8 12 8zM12 8c1.5-3 5-4 5-1.5S13.5 8 12 8z"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></symbol>
 </svg>
 <section class="gate" id="gate">
@@ -126,6 +127,7 @@
     <button type="button" id="mExport"><svg class="i"><use href="#i-down"/></svg>Exportar CSV</button>
     <button type="button" id="mSettings"><svg class="i"><use href="#i-sliders"/></svg>Ajustes</button>
     <button type="button" id="mFeedback"><svg class="i"><use href="#i-chat"/></svg>Enviar opinião</button>
+    <button type="button" id="mNews"><svg class="i"><use href="#i-gift"/></svg>Novidades<span class="ndot" id="mNewsDot" hidden></span></button>
     <button type="button" id="mInstall" hidden><svg class="i"><use href="#i-install"/></svg>Instalar o app</button>
     <button type="button" id="mPriv"><svg class="i"><use href="#i-shield"/></svg>Privacidade</button>
   </nav>
@@ -181,6 +183,17 @@
   <div class="sh"><h2>Crescimento</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f">
     <dl class="facts gsum" id="gSum" hidden></dl>
+    <section class="who" aria-labelledby="gWhoT">
+      <h3 id="gWhoT">Curvas da OMS</h3>
+      <div class="fbw" id="gWhoBody">
+        <div class="seg" id="gTabs" role="group" aria-labelledby="gWhoT"><button type="button" data-v="weight" aria-pressed="true">Peso</button><button type="button" data-v="length" aria-pressed="false">Comprimento</button><button type="button" data-v="head" aria-pressed="false">Cabeça</button></div>
+        <div class="chart" id="gChart"></div>
+        <p class="gcap" id="gCap" aria-live="polite"></p>
+        <p class="gnote" id="gWhoNote"></p>
+      </div>
+      <div class="fbw" id="gNoSex" hidden><p id="gNoSexT"></p><button type="button" class="btn2 wide" id="gSexBtn">Informar o sexo</button></div>
+      <p id="gWhoErr" hidden>Não consegui carregar as curvas. Confira a internet e tente de novo.</p>
+    </section>
     <div class="gempty" id="gEmpty" hidden>
       <p class="empty">Nenhuma medida registrada ainda.</p>
       <button type="button" class="btn2 wide" id="gBirth">Registrar medidas do nascimento</button>
@@ -260,6 +273,14 @@
     <label class="switch"><span>Perguntar se arrotou ao encerrar<small>Abre a pergunta depois de "Encerrar", neste aparelho.</small></span><input type="checkbox" id="sAskBurp" role="switch"></label>
     <label class="switch"><span>Pedir minha opinião de vez em quando<small>Uma pergunta rápida depois de salvar uma mamada, neste aparelho.</small></span><input type="checkbox" id="sAskSurvey" role="switch"></label>
   </form>
+</dialog>
+
+<dialog id="newsDlg" tabindex="-1" autofocus class="sheet">
+  <div class="sh"><h2>Novidades</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="f">
+    <div class="news" id="newsBody"></div>
+    <button type="button" class="prim wide" data-close>Entendi</button>
+  </div>
 </dialog>
 
 <dialog id="fbDlg" tabindex="-1" autofocus class="sheet" data-keep>

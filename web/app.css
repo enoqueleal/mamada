@@ -241,3 +241,31 @@ input,select,textarea{font-size:16px;padding:10px 12px;border-radius:12px;border
 .check input{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--L)}
 .fbw.done{text-align:center;justify-items:center}
 .fbw.done h3{margin:6px 0 0;font-family:"Baloo 2",Nunito,sans-serif;font-size:22px;line-height:1.2;color:var(--ink)}
+
+/* curvas da OMS (folha Crescimento) */
+.who{display:grid;gap:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0 14px}
+.f .who h3{margin:0;font-family:"Baloo 2",Nunito,sans-serif;font-size:20px;color:var(--ink)}
+.who .seg button{min-height:40px;padding:0 4px;font-size:15px}
+.chart{background:var(--card);border-radius:16px;touch-action:manipulation;cursor:pointer}
+.chart svg{display:block;width:100%;height:auto;font:600 10px Nunito,system-ui,sans-serif;overflow:visible}
+.chart .gload{padding:60px 0;text-align:center}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart text{fill:var(--mute)}
+.chart .ty,.chart .tu{text-anchor:end}
+.chart .tx,.chart .tt{text-anchor:middle}
+.chart .tp{font-size:9px;font-weight:800}
+.chart .band{fill:var(--Lbg);stroke:none}
+.chart .cv{fill:none;stroke:var(--L);stroke-width:1.2;opacity:.75}
+.chart .c3,.chart .c97{stroke-dasharray:4 3}
+.chart .c50{stroke-width:2.2;opacity:1}
+.chart .baby{fill:none;stroke:var(--R);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--R);stroke:var(--card);stroke-width:1.5}
+.chart .pt.sel{stroke-width:2.5}
+.f p.gcap{margin:0;color:var(--ink);font-weight:800;font-size:15px;text-align:center;min-height:1.5em}
+.f p.gnote{font-size:13px}
+
+/* novidades */
+.nav button .ndot{width:9px;height:9px;border-radius:50%;background:var(--R);margin-left:auto;flex:none}
+.news{display:grid;gap:16px}
+.f .news h3{margin:0;font-size:15px;color:var(--mute)}
+.news ul{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;font-size:16px;line-height:1.45}

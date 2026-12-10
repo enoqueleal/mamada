@@ -1,9 +1,9 @@
 // Service worker: deixa o app abrir sem internet.
 // O Firestore guarda os dados offline sozinho (IndexedDB); aqui só cacheamos o app.
-const VERSION = 'mamadas-v2-17';
-const SHELL = ['./', 'index.html', 'privacidade.html', 'app.css', 'manifest.webmanifest', '/__/firebase/init.json',
+const VERSION = 'mamadas-v2-18';
+const SHELL = ['./', 'index.html', 'privacidade.html', 'who-growth.json', 'app.css', 'manifest.webmanifest', '/__/firebase/init.json',
   'js/main.js', 'js/firebase.js', 'js/util.js', 'js/ui.js', 'js/state.js', 'js/online.js', 'js/session.js',
-  'js/family.js', 'js/invites.js', 'js/members.js', 'js/feeds.js', 'js/settings.js', 'js/shell.js', 'js/growth.js', 'js/feedback.js',
+  'js/family.js', 'js/invites.js', 'js/members.js', 'js/feeds.js', 'js/settings.js', 'js/shell.js', 'js/growth.js', 'js/charts.js', 'js/feedback.js', 'js/releases.js', 'js/news.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -38,10 +38,11 @@ self.addEventListener('fetch', e => {
   }
 
   // Arquivos do próprio app (app.css, js/…): rede primeiro, para a página e os módulos serem sempre
-  // da mesma versão; sem internet, a cópia guardada. Ícones não mudam: cache primeiro.
-  if (same && !url.pathname.startsWith('/icons/')) { e.respondWith(networkFirst(req)); return; }
+  // da mesma versão; sem internet, a cópia guardada. Ícones e as tabelas da OMS (who-growth.json, trocadas a cada
+  // VERSION na instalação) não mudam: cache primeiro.
+  if (same && !url.pathname.startsWith('/icons/') && url.pathname !== '/who-growth.json') { e.respondWith(networkFirst(req)); return; }
 
-  // SDK do Firebase (URL com versão fixa), fontes e ícones: cache primeiro.
+  // SDK do Firebase (URL com versão fixa), fontes, ícones e tabelas da OMS: cache primeiro.
   const cacheable = same || url.hostname === 'www.gstatic.com' || url.hostname === 'fonts.gstatic.com'
     || url.hostname === 'fonts.googleapis.com';
   if (!cacheable) return;                                               // Firestore/Auth: direto na rede

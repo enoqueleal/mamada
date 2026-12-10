@@ -219,3 +219,78 @@ export function feedbackInput({ source, score = null, category = null, message =
 }
 // Link de "Indicar a outra família": a landing (site.json) ou, sem ela, o endereço do app.
 export const shareUrl = ({ landing = null, domain = null, origin }) => landing || (domain ? 'https://' + domain : origin);
+
+/* ---------- curvas da OMS (método LMS) ---------- */
+// Escores-z dos percentis desenhados. Um mês tem 30,4375 dias, como nas tabelas da OMS.
+export const WHO_Z = { 3: -1.880794, 15: -1.036433, 50: 0, 85: 1.036433, 97: 1.880794 };
+export const MONTH_DAYS = 30.4375, WHO_DAYS = 730;
+export const GROWTH_METRICS = {
+  weight: { key: 'weightG', table: 'wfa', unit: 'kg', label: 'peso', value: g => g / 1000 },
+  length: { key: 'lengthCm', table: 'lhfa', unit: 'cm', label: 'comprimento', value: c => c },
+  head: { key: 'headCm', table: 'hcfa', unit: 'cm', label: 'perímetro da cabeça', value: c => c },
+};
+export const lmsValue = ([L, M, S], z) => L === 0 ? M * Math.exp(S * z) : M * Math.pow(1 + L * S * z, 1 / L);
+export const lmsZ = ([L, M, S], x) => L === 0 ? Math.log(x / M) / S : (Math.pow(x / M, L) - 1) / (L * S);
+// Distribuição normal padrão (Abramowitz e Stegun 26.2.17, erro < 7,5e-8).
+export function normCdf(z) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+  const p = d * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return z >= 0 ? 1 - p : p;
+}
+export const percentileOf = z => normCdf(z) * 100;
+export function percentileText(p) {
+  if (p < 1) return 'abaixo do percentil 1';
+  if (p > 99) return 'acima do percentil 99';
+  return 'percentil ' + Math.min(99, Math.max(1, Math.round(p)));
+}
+// Meses no eixo: meses completos hoje + 1, de 3 a 24.
+export const chartMonths = ageDays => Math.min(24, Math.max(3, Math.floor(Math.max(0, ageDays) / MONTH_DAYS) + 1));
+// Medidas de uma aba, da mais antiga para a mais nova, com a idade em dias. Depois de 730 dias, ficam de fora (later).
+export function growthPoints(list, metric, birth) {
+  const m = GROWTH_METRICS[metric], pts = [];let later = 0;
+  for (const g of list) {
+    if (g[m.key] == null || !isIsoDate(g.date)) continue;
+    const day = daysBetween(birth, g.date);
+    if (day < 0) continue;
+    if (day > WHO_DAYS) { later++; continue }
+    pts.push({ id: g.id, date: g.date, day, value: m.value(g[m.key]) });
+  }
+  pts.sort((a, b) => a.day - b.day || (a.date < b.date ? -1 : 1));
+  return { points: pts, later };
+}
+// Percentil de uma medida: { z, p, text }.
+export function measurePercentile(table, day, value) {
+  const z = lmsZ(table[Math.min(WHO_DAYS, Math.max(0, day))], value), p = percentileOf(z);
+  return { z, p, text: percentileText(p) };
+}
+// Curvas dos percentis até maxDay: um ponto por dia na primeira semana e depois a cada 7 dias (e o último dia).
+export function curveData(table, maxDay) {
+  const days = [];for (let d = 0; d <= maxDay; d += d < 7 ? 1 : 7) days.push(d);
+  if (days[days.length - 1] !== maxDay) days.push(maxDay);
+  const out = {};for (const p of Object.keys(WHO_Z)) out[p] = days.map(d => [d, lmsValue(table[d], WHO_Z[p])]);
+  return out;
+}
+// Escala do gráfico: eixo X em dias (marcas por mês) e eixo Y com marcas redondas, cobrindo curvas e medidas.
+export function chartScale(curves, points, months) {
+  const x1 = Math.min(WHO_DAYS, Math.round(months * MONTH_DAYS));
+  const ys = [...curves[3].map(c => c[1]), ...curves[97].map(c => c[1]), ...points.filter(p => p.day <= x1).map(p => p.value)];
+  let lo = Math.min(...ys), hi = Math.max(...ys);const pad = (hi - lo) * 0.04;lo -= pad;hi += pad;
+  const step = [0.5, 1, 2, 5, 10].find(s => (hi - lo) / s <= 7) || 20;
+  const y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step, yTicks = [];
+  for (let v = y0; v <= y1 + 1e-9; v += step) yTicks.push(Math.round(v * 10) / 10);
+  const every = months <= 12 ? 1 : 3, xTicks = [];
+  for (let m = 0; m <= months; m += every) xTicks.push({ month: m, day: Math.min(x1, Math.round(m * MONTH_DAYS)) });
+  return { x0: 0, x1, y0, y1, yTicks, xTicks };
+}
+
+/* ---------- novidades da versão ---------- */
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+export const longDate = iso => +iso.slice(8, 10) + ' de ' + MONTHS[+iso.slice(5, 7) - 1] + ' de ' + iso.slice(0, 4);
+export const versionNumber = v => { const m = /^mamadas-v2-(\d+)$/.exec(String(v)); return m ? +m[1] : NaN };
+// O que mostrar depois de atualizar: as versões mais novas que a vista, sem as minor, no máximo 3.
+// Sem versão vista (primeira vez no aparelho): nada. Versão vista fora da lista: as 3 mais novas sem minor.
+export function newsSince(releases, seen, max = 3) {
+  if (!seen || !releases.length || seen === releases[0].version) return [];
+  const i = releases.findIndex(r => r.version === seen);
+  return (i < 0 ? releases : releases.slice(0, i)).filter(r => !r.minor).slice(0, max);
+}

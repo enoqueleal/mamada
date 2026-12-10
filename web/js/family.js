@@ -80,10 +80,12 @@ function fillBabyView(){
   if(w)$('vWeight').textContent='Último peso: '+fmtKg(w.weightG)+' em '+w.date.slice(8,10)+'/'+w.date.slice(5,7);
 }
 export function openBaby(opts){fillBabyView();show($('babyView'),opts)}
-function openBabyEdit(){
-  if(!isOwner())return;
+// back: aberta por cima de outra folha (as curvas da OMS); salvar ou cancelar volta para ela.
+let editBack=false;
+export function openBabyEdit({back=false}={}){
+  if(!isOwner())return;editBack=back;
   $('bName').value=S.family.babyName;$('bBirth').value=S.family.babyBirthDate;$('bBirth').max=isoDate();
-  $('bSex').value=S.family.babySex||'';$('bErr').textContent='';show($('baby'),{replace:true});
+  $('bSex').value=S.family.babySex||'';$('bErr').textContent='';show($('baby'),{replace:!back});
 }
 function saveBaby(e){
   e.preventDefault();
@@ -92,7 +94,9 @@ function saveBaby(e){
   updateDoc(refs.family(),{babyName:v.babyName.slice(0,40),babyBirthDate:v.birth,babySex:sexValue($('bSex').value)})
     .catch(e=>toast(e&&e.code==='permission-denied'?'Sem permissão para salvar':'Não foi possível salvar'));
   S.family={...S.family,babyName:v.babyName.slice(0,40),babyBirthDate:v.birth,babySex:sexValue($('bSex').value)};
-  renderHeader();openBaby({replace:true});toast('Salvo');
+  renderHeader();renderGrowth();
+  if(editBack)hide($('baby'));else openBaby({replace:true});
+  toast('Salvo');
 }
 
 /* ---------- excluir ---------- */
@@ -138,9 +142,9 @@ export function initFamily(){
   $('wFrm').addEventListener('submit',createDiary);
   $('wOther').addEventListener('click',otherAccount);
   $('bFrm').addEventListener('submit',saveBaby);
-  $('vEdit').addEventListener('click',openBabyEdit);
+  $('vEdit').addEventListener('click',()=>openBabyEdit());
   $('vWeight').addEventListener('click',()=>openGrowth({replace:true}));
-  $('bCancel').addEventListener('click',()=>openBaby({replace:true}));
+  $('bCancel').addEventListener('click',()=>{if(editBack)hide($('baby'));else openBaby({replace:true})});
   $('bDelete').addEventListener('click',openDelete);
   $('dFrm').addEventListener('submit',deleteDiary);
   $('dCancel').addEventListener('click',()=>hide($('delDlg')));

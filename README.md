@@ -18,11 +18,12 @@ Conheça o app em [babyevolution.app](https://babyevolution.app).
 - **Ver o resumo do dia:** quantas mamadas, quanto tempo no peito e o intervalo médio entre elas.
 - **Ver as últimas mamadas** na tela e o histórico completo, separado por dia, em **Ver todas as mamadas**; e um gráfico com os últimos 7 dias.
 - **Resumo do dia:** mamadas, tempo no peito, ml na mamadeira (com a divisão entre leite materno e fórmula) e intervalo médio. Tocar num dia do gráfico mostra os números daquele dia.
-- **Crescimento** (menu ☰): peso, comprimento e perímetro da cabeça desde o nascimento, com a idade em cada medida e o ganho de peso.
+- **Crescimento** (menu ☰): peso, comprimento e perímetro da cabeça desde o nascimento, com a idade em cada medida, o ganho de peso e as **curvas da OMS** (percentis 3 a 97, até os 2 anos), com o percentil de cada medida.
 - **Corrigir ou apagar** qualquer registro.
 - **Baixar tudo em uma planilha**, para guardar uma cópia ou mostrar ao pediatra.
 - **Ver a idade do bebê** no topo da tela, em semanas nos primeiros meses, como os pediatras costumam falar.
 - **Convidar quem cuida do bebê** por um link, que dá para mandar pelo WhatsApp.
+- **Saber o que mudou:** depois de cada atualização, o app mostra as novidades uma vez; o histórico fica em **☰ → Novidades**.
 - **Dar sua opinião** sobre o app em **☰ → Enviar opinião**: um elogio, um problema ou uma ideia. De vez em quando, depois de salvar uma mamada, o app também pergunta como está sendo usá-lo; dá para desligar essa pergunta em Ajustes.
 
 ## Feito para a rotina com um bebê

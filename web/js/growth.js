@@ -3,6 +3,7 @@
 import { doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit, track } from './firebase.js';
 import { $, toast, show, hide, isOpen } from './ui.js';
 import { S, refs, myName } from './state.js';
+import { renderChart, resetChart } from './charts.js';
 import { esc, isoDate, brDate, ddmm, fmtKg, fmtCm, fmtDelta, ageAt, growthInput, growthData, sortGrowth, weightDeltas, growthSummary } from './util.js';
 
 const col=()=>refs.growth();
@@ -20,12 +21,14 @@ export function stopGrowth(){if(unsub)unsub();unsub=null;list=[];loaded=false}
 export const latestWeight=()=>list.find(g=>g.weightG!=null)||null;
 
 /* ---------- folha Crescimento ---------- */
-export function openGrowth(opts){renderGrowth();show($('growthDlg'),opts)}
+// Abre antes de desenhar: renderGrowth só desenha com a folha aberta.
+export function openGrowth(opts){resetChart();show($('growthDlg'),opts);renderGrowth()}
 export function renderGrowth(){
   if(!isOpen($('growthDlg')))return;
   const birth=S.family&&S.family.babyBirthDate;
   $('gEmpty').hidden=!loaded||list.length>0;$('gSum').hidden=!list.length;
   if(!loaded){$('gList').innerHTML='<p class="empty">Carregando…</p>';return}
+  renderChart(list,loaded);
   const s=growthSummary(list),box=(lbl,val,sub)=>'<div><dt>'+lbl+'</dt><dd>'+val+'</dd>'+(sub?'<small>'+sub+'</small>':'')+'</div>';
   $('gSum').innerHTML=(s.weight?box('Peso',esc(fmtKg(s.weight.weightG)),esc(ddmm(day(s.weight.date))+(s.gain?' · '+s.gain:''))):'')
     +(s.length?box('Comprimento',esc(fmtCm(s.length.lengthCm)),esc(ddmm(day(s.length.date)))):'')

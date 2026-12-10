@@ -9,6 +9,7 @@ import { openGrowth } from './growth.js';
 import { openSettings, exportCsv } from './settings.js';
 import { whenLoaded, openForm, suggestedSide } from './feeds.js';
 import { openFeedback } from './feedback.js';
+import { openNews, renderNewsItem } from './news.js';
 
 /* ---------- menu ---------- */
 function openMenu(){
@@ -16,7 +17,7 @@ function openMenu(){
   $('mAv').textContent=initial(f&&f.babyName);$('mBaby').textContent=f?f.babyName:'';
   $('mAge').textContent=f?babyAge(f.babyBirthDate):'';
   $('mAcct').textContent='Conectado como '+(S.user&&S.user.email||'');
-  $('mInstall').hidden=!canInstall();
+  $('mInstall').hidden=!canInstall();renderNewsItem();
   show($('drawer'));
 }
 const fromMenu=fn=>()=>via($('drawer'),fn);
@@ -55,9 +56,11 @@ export function captureAction(){
   history.replaceState(history.state,'',location.pathname+(q?'?'+q:'')+location.hash);
 }
 // Chamado quando um diário abre: o formulário espera as mamadas, para sugerir o lado.
+// Devolve true quando havia um atalho a abrir.
 export function runAction(){
-  const a=action;action=null;if(!a)return;
+  const a=action;action=null;if(!a)return false;
   whenLoaded(()=>{if(!S.familyId)return;a==='mamadeira'?openForm(null,'M'):openForm(null,suggestedSide())});
+  return true;
 }
 
 export function initShell(){
@@ -67,6 +70,7 @@ export function initShell(){
   $('mPeople').addEventListener('click',fromMenu(()=>openPeople()));
   $('mSettings').addEventListener('click',fromMenu(()=>openSettings()));
   $('mFeedback').addEventListener('click',fromMenu(()=>openFeedback('menu')));
+  $('mNews').addEventListener('click',fromMenu(openNews));
   $('mPriv').addEventListener('click',fromMenu(openPrivacy));
   $('mExport').addEventListener('click',()=>{hide($('drawer'));exportCsv()});
   $('mInstall').addEventListener('click',()=>{if(bip)hide($('drawer'));install()});

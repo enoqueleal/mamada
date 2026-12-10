@@ -43,6 +43,8 @@ npx firebase-tools login      # só na primeira vez
 
 O script copia `firestore.rules.template` para `firestore.rules` e publica o app e as regras juntos. O `config.env` e o `firestore.rules` gerado ficam fora do git.
 
+**Versão nova do app.** Quando uma mudança altera o app (`web/`), aumente a `VERSION` de `web/sw.js` (`mamadas-v2-18` → `mamadas-v2-19`) e acrescente a nota da versão no topo de `web/js/releases.js`: a data e frases curtas, do ponto de vista de quem usa ("Agora dá para…"). Depois de atualizar, cada aparelho mostra uma vez a folha "Novidades" com essa nota. Para ajustes pequenos, use `minor: true`: a nota entra no histórico (☰ → Novidades), mas a folha não abre sozinha. O `npm test` falha se a `VERSION` não tiver nota.
+
 ## 3. Deploy automático pelo GitHub Actions (opcional)
 
 Com isso configurado, cada push na branch `main` publica o app e as regras. O workflow fica em `.github/workflows/deploy.yml`.
@@ -138,6 +140,8 @@ feeds/{id}, state/now              → versão anterior: sem acesso (pode ser ap
 - Uma mamada encerrada pelo cronômetro usa o ID `t` + horário de início. Se os dois aparelhos encerrarem a mesma mamada, o registro não duplica.
 - Para ver ou editar os dados: **Firestore Database → Dados**, no console.
 - **Opiniões (`feedback`):** só de envio. Ninguém lê pelo app, nem quem enviou. Para ler, abra **Firestore Database → Dados → `feedback`** no console. Não chega aviso de opinião nova: confira de vez em quando. `source` diz de onde veio (`survey`, a pergunta depois de uma mamada; `menu`, ☰ → Enviar opinião); `email` só vem preenchido quando a pessoa marcou "Pode me responder por e-mail"; `appVersion` é a `VERSION` do `sw.js`; `createdAt` é um Timestamp do servidor. Para atender a um pedido de exclusão, filtre por `uid` e apague os documentos. Spam se apaga pelo console, selecionando os documentos.
+- **Curvas da OMS:** a folha "Crescimento" desenha as medidas sobre os percentis 3, 15, 50, 85 e 97 dos WHO Child Growth Standards (2006), do nascimento aos 2 anos, e calcula o percentil de cada medida pelo método LMS (funções em `util.js`, testadas contra as colunas da própria OMS). As tabelas ficam em `web/who-growth.json` (L, M e S por dia, 0 a 730 dias, cerca de 94 KB), lido só quando a folha abre e guardado pelo service worker.
+- **Atualizar as tabelas da OMS** (só se a OMS publicar uma revisão): baixe as 6 planilhas "Expanded tables" de **percentis** em [who.int/tools/child-growth-standards/standards](https://www.who.int/tools/child-growth-standards/standards) (Weight-for-age, Length/height-for-age e Head circumference-for-age, meninas e meninos), ponha numa pasta e rode `python3 scripts/who-growth.py PASTA`. Depois rode `npm test`: `tests/unit/who-reference.json` tem os valores de referência copiados das planilhas.
 - **Pesquisa de satisfação:** aparece depois de salvar uma mamada, com pelo menos 7 dias e 10 mamadas desde a primeira abertura no aparelho, e volta 90 dias depois de uma resposta ou 14 dias depois de "Agora não" (para de vez depois de 3). O estado fica no aparelho (`localStorage`, `mamadas.survey.{uid}`). A taxa de resposta, no Analytics: `feedback_sent` com `source=survey` dividido por `feedback_prompt_shown`.
 - **Backup:** use **☰ → Exportar CSV** no app, que exporta todos os registros. Backups automáticos do Firestore exigem o plano Blaze.
 - **Limites do plano gratuito:** 50 mil leituras e 20 mil gravações por dia.
@@ -179,6 +183,7 @@ web/index.html                  a marcação do app
 web/app.css                     os estilos
 web/js/                         o código do app em módulos ES, sem build (SDK do Firebase 13.2.0 via CDN, só em firebase.js)
 web/privacidade.html            página de privacidade (abre sem login)
+web/who-growth.json             tabelas LMS da OMS (0 a 2 anos), geradas por scripts/who-growth.py
 web/site.json                   domínio do app e da landing, gerado pelo deploy (APP_DOMAIN, LANDING_DOMAIN; fora do repositório)
 web/sw.js                       service worker (o app abre sem internet)
 web/manifest.webmanifest        manifesto do PWA
@@ -191,6 +196,7 @@ tests/rules/                    testes das regras do Firestore, no emulador
 scripts/test-rules.mjs          gera as regras de teste com e-mails fictícios
 scripts/dev-config.mjs          prepara os emuladores (alvos do Hosting e config.js da landing)
 scripts/landing-screens.mjs     gera as imagens da landing a partir dos emuladores
+scripts/who-growth.py           gera web/who-growth.json a partir das planilhas da OMS (só Python, sem dependências)
 ```
 
 ## Problemas comuns
