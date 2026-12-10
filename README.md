@@ -6,6 +6,8 @@ Nas primeiras semanas, é difícil lembrar a que horas o bebê mamou, por quanto
 
 Qualquer família pode usar: cada bebê tem o seu diário, e só as pessoas convidadas veem os registros.
 
+Conheça o app em [babyevolution.app](https://babyevolution.app).
+
 ## O que dá para fazer
 
 - **Cronometrar a mamada.** Toque em "Esquerdo" ou "Direito" para começar e em "Encerrar" quando terminar. Se trocar de peito no meio, toque em "Trocar lado".
@@ -36,7 +38,7 @@ Qualquer família pode usar: cada bebê tem o seu diário, e só as pessoas conv
 
 Só as pessoas do diário conseguem ver os registros. Cada uma entra com a própria conta Google. Quem criou o diário convida as outras pessoas e pode tirar alguém a qualquer momento; quem foi convidado pode sair quando quiser.
 
-Os registros ficam guardados na nuvem do Google, e não em um servidor próprio. Os detalhes estão na página **Privacidade**, dentro do app. O app é gratuito.
+Os registros ficam guardados na nuvem do Google, e não em um servidor próprio. Os detalhes estão na página **Privacidade**, dentro do app. O app é gratuito. Dúvidas sobre os dados: [contato@babyevolution.app](mailto:contato@babyevolution.app).
 
 ## Como começar a usar
 
@@ -52,4 +54,4 @@ No Android, pressionar o ícone do app mostra os atalhos **Registrar mamada** e 
 
 ## Para quem vai instalar ou manter o app
 
-As instruções técnicas, como colocar o app no ar, rodar os testes e resolver problemas, estão no [Guia técnico](docs/GUIA-TECNICO.md).
+As instruções técnicas, como colocar o app e a landing page no ar, rodar os testes e resolver problemas, estão no [Guia técnico](docs/GUIA-TECNICO.md).

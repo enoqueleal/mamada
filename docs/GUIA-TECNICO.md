@@ -11,7 +11,7 @@ O app é um PWA sem servidor próprio. Ele usa só serviços do Firebase, e o pl
 | **Firebase Hosting** | Hospeda o app com HTTPS, em `https://ID-DO-PROJETO.web.app` ou num domínio próprio (seção 4). |
 | **Cloud Firestore** | Guarda os dados e sincroniza em tempo real entre os aparelhos. Funciona offline e envia o que ficou pendente quando a internet volta. |
 | **Firebase Authentication** | Login com Google. Qualquer conta entra; as regras de segurança do Firestore só deixam cada pessoa ler e gravar o diário de que participa. |
-| **Google Analytics** | Estatísticas de uso do app, lidas da configuração do Firebase. |
+| **Google Analytics** | Estatísticas de uso do app, lidas da configuração do Firebase, e da landing page (seção 5), com consentimento. |
 
 ## 1. Configuração única no console (cerca de 10 minutos)
 
@@ -63,6 +63,8 @@ A autenticação não usa chave (Workload Identity Federation): o GitHub troca u
    | Variable | `WIF_PROVIDER` | mostrado pelo script (`projects/…/providers/github`) |
    | Variable | `WIF_SERVICE_ACCOUNT` | `github-deploy@ID-DO-PROJETO.iam.gserviceaccount.com` |
    | Variable (opcional) | `APP_DOMAIN` | domínio próprio do app, ex.: `web.babyevolution.app` (seção 4) |
+   | Variable (opcional) | `LANDING_SITE` | ID do site da landing page no Firebase Hosting, ex.: `babyevolution` (seção 5) |
+   | Variable (opcional) | `LANDING_GA_ID` | ID do Google Analytics da landing, ex.: `G-ABC123XYZ` (seção 5) |
 
 4. Faça um push na `main`, ou abra **Actions → Deploy → Run workflow**.
 
@@ -75,13 +77,35 @@ O app pode responder num domínio próprio, como `web.babyevolution.app`, em vez
 Siga a ordem: o domínio precisa estar funcionando **antes** de definir `APP_DOMAIN`, senão as pessoas seriam levadas a um endereço quebrado.
 
 1. **DNS (exemplo com o Cloudflare).** Em **DNS → Records** do domínio, apague registros A, AAAA ou CNAME que já existam para o subdomínio (e para a raiz, se for redirecioná-la). Se houver registros CAA, eles precisam permitir `letsencrypt.org` e `pki.goog`.
-2. **Firebase → Hosting → Adicionar domínio personalizado:** informe o subdomínio (ex.: `web.babyevolution.app`) e crie no DNS os registros que o Firebase mostrar (TXT e A). **No Cloudflare, deixe esses registros em "DNS only" (nuvem cinza)**: com o proxy (nuvem laranja), o Firebase não emite o certificado e o domínio fica em "Pendente". Espere o status "Conectado" (até 24 h).
+2. **Firebase → Hosting → Adicionar domínio personalizado:** informe o subdomínio (ex.: `web.babyevolution.app`) e crie no DNS os registros que o Firebase mostrar: para um subdomínio, em geral um CNAME apontando para `<projeto>.web.app`; para a raiz, um A e um TXT (`hosting-site=<projeto>`). **No Cloudflare, deixe esses registros em "DNS only" (nuvem cinza)**: com o proxy (nuvem laranja), o Firebase não emite o certificado e o domínio fica em "Pendente". Espere o status "Conectado" (até 24 h).
 3. **Raiz (opcional):** adicione também o domínio raiz (ex.: `babyevolution.app`) com a opção de redirecionar para o subdomínio, com os mesmos cuidados no DNS.
 4. **Login:** em **Authentication → Configurações → Domínios autorizados**, adicione o subdomínio. No [Google Cloud → Credenciais](https://console.cloud.google.com/apis/credentials), no cliente **"Web client (auto created by Google Service)"**, adicione a origem `https://SUBDOMINIO` e a URI `https://SUBDOMINIO/__/auth/handler`.
 5. **Teste** o subdomínio direto, no computador e nos celulares: abrir, entrar com o Google, registrar.
 6. **Ligue a mudança:** defina `APP_DOMAIN` (no `config.env` ou na variável do GitHub) e publique. Para desligar, esvazie `APP_DOMAIN` e publique de novo.
 
 O deploy grava o domínio em `web/site.json` (gerado, fora do repositório), que o app lê ao abrir.
+
+## 5. Landing page (opcional)
+
+A pasta `landing/` é a página de apresentação do Baby Evolution, em `babyevolution.app`: português em `/` e inglês em `/en/`. Ela é estática, sem build, e fica num **segundo site** do Firebase Hosting, no mesmo projeto. A landing é específica do Baby Evolution (o endereço `https://web.babyevolution.app` está escrito nela). Sem `LANDING_SITE`, o deploy publica só o app, e a pasta é ignorada.
+
+1. **Site:** Firebase → **Hosting → Adicionar outro site**, com o ID `babyevolution` (se estiver ocupado, `babyevolution-app`). Defina `LANDING_SITE` com esse ID e publique. A landing aparece em `https://ID-DO-SITE.web.app`; confira lá antes de mexer no domínio.
+2. **Google Analytics (opcional):** na propriedade do GA que o app já usa, crie um **fluxo de dados da Web** para `babyevolution.app` e defina `LANDING_GA_ID` com o ID dele (`G-…`). Sem ele, a landing não carrega nada do Google nem mostra a faixa de cookies. Com ele, o GA usa o Consent Mode v2: mede sem cookies até a pessoa tocar em "Aceitar" e registra os eventos `open_app`, `language_switch` e `faq_open`.
+3. **Domínio raiz:** no site do app, remova `babyevolution.app` (que redirecionava para `web.`). No site da landing, adicione `babyevolution.app` **sem** redirecionamento e ajuste no Cloudflare o TXT `hosting-site=` para o ID novo (e o A, se mudar), em "DNS only". A raiz fica fora do ar até o certificado sair (minutos, às vezes horas); o app em `web.` não é afetado.
+4. **`www` (opcional):** adicione `www.babyevolution.app` ao site da landing, redirecionando para `babyevolution.app`.
+5. **Contato:** no Cloudflare, **Email → Email Routing**: ative e crie `contato@babyevolution.app`, encaminhando para o e-mail de quem mantém o app. O Cloudflare cria sozinho os registros MX e SPF.
+6. **Google:** no Branding do OAuth, a página inicial passa a ser `https://babyevolution.app`; no Search Console, envie `https://babyevolution.app/sitemap.xml`.
+
+**Imagens da landing.** As telas do app em `landing/img/` (claro e escuro), as prévias de compartilhamento (`og-pt.png`, `og-en.png`) e o QR code saem de um script, com uma família fictícia nos emuladores. Rode de novo quando o visual do app mudar:
+
+```bash
+npm run dev               # num terminal
+npm run landing:screens   # em outro; apaga os dados dos emuladores e recria as imagens (precisa do Google Chrome)
+```
+
+As imagens geradas vão para o repositório, porque o deploy não roda emuladores.
+
+**Segurança.** O alvo `landing` do `firebase.json` envia uma `Content-Security-Policy` que só permite o próprio site e o Google Analytics. Por isso a landing não tem script nem estilo em linha: tudo fica em `landing.js` e `landing.css`.
 
 ## Quem tem acesso
 
@@ -135,17 +159,17 @@ npm run test:rules  # só as regras do Firestore, no emulador
 npm run dev
 ```
 
-Sobe os emuladores do Auth, do Firestore e do Hosting (projeto de demonstração `demo-mamadas`) e serve o app em <http://127.0.0.1:5005>. O login abre a tela do emulador, onde dá para criar contas fictícias. Nada vai para o Firebase de verdade.
+Sobe os emuladores do Auth, do Firestore e do Hosting (projeto de demonstração `demo-mamadas`) e serve o app em <http://127.0.0.1:5005> e a landing em <http://127.0.0.1:5010>. O login abre a tela do emulador, onde dá para criar contas fictícias. Nada vai para o Firebase de verdade.
 
 ## Arquivos
 
 ```
-deploy.sh                       gera as regras e publica (hosting + regras); usado também pelo CI
+deploy.sh                       gera as regras e publica (app, landing e regras); usado também pelo CI
 .github/workflows/deploy.yml    deploy automático a cada push na main
 scripts/setup-github-deploy.sh  configuração única do acesso sem chave GitHub → Google
-config.example.env              modelo do config.env (projeto e domínio próprio)
+config.example.env              modelo do config.env (projeto, domínio próprio e landing)
 firestore.rules.template        regras de segurança; a lista de e-mails é preenchida no deploy
-firebase.json                   configuração do Hosting e do Firestore
+firebase.json                   configuração do Hosting (alvos app e landing) e do Firestore
 web/index.html                  a marcação do app
 web/app.css                     os estilos
 web/js/                         o código do app em módulos ES, sem build (SDK do Firebase 13.2.0 via CDN, só em firebase.js)
@@ -154,10 +178,14 @@ web/site.json                   domínio do app, gerado pelo deploy a partir de 
 web/sw.js                       service worker (o app abre sem internet)
 web/manifest.webmanifest        manifesto do PWA
 web/icons/                      ícones
+landing/                        a landing page (index.html, en/, landing.css, landing.js, img/, fonts/)
+landing/config.js               ID do Google Analytics da landing, gerado pelo deploy (fora do repositório)
 package.json                    dependências e comandos dos testes (o app não usa)
 tests/unit/                     testes das funções puras
 tests/rules/                    testes das regras do Firestore, no emulador
 scripts/test-rules.mjs          gera as regras de teste com e-mails fictícios
+scripts/dev-config.mjs          prepara os emuladores (alvos do Hosting e config.js da landing)
+scripts/landing-screens.mjs     gera as imagens da landing a partir dos emuladores
 ```
 
 ## Problemas comuns
@@ -168,6 +196,8 @@ scripts/test-rules.mjs          gera as regras de teste com e-mails fictícios
 | O login no iPhone volta para a tela inicial sem entrar | Falta o passo 1.5 (URI `…web.app/__/auth/handler`) ou, no domínio próprio, a URI `https://SUBDOMINIO/__/auth/handler` (seção 4, passo 4). |
 | Domínio próprio preso em "Pendente" no Hosting | No Cloudflare, os registros do Firebase precisam estar em "DNS only" (nuvem cinza); confira também registros antigos e CAA (seção 4, passo 1). |
 | O endereço antigo não leva ao domínio próprio | Confira `APP_DOMAIN` e se o deploy publicou `site.json` com o domínio. Sem internet, ou com registros ainda não enviados, o app fica no endereço antigo de propósito. |
+| `babyevolution.app` ainda redireciona para o app | O domínio continua no site do app. Remova-o de lá e adicione ao site da landing (seção 5, passo 3). |
+| Deploy falha ao publicar a landing (site não encontrado) | `LANDING_SITE` precisa ser o ID de um site que já existe no projeto (Hosting → Adicionar outro site). Corrija o ID ou esvazie a variável para publicar só o app. |
 | "Você não faz mais parte do diário de…" | A pessoa foi removida, ou o diário foi excluído. Quem criou o diário pode mandar um convite novo. |
 | Actions: "Permission denied" ou "unauthorized_client" na autenticação | Confira as variáveis `WIF_*` e se o repositório e a branch são os passados ao script. Logo após a configuração, espere alguns minutos e rode de novo. |
 | Actions: erro 403 no deploy | Rode o `setup-github-deploy.sh` de novo; ele reaplica as permissões. |

@@ -2,7 +2,7 @@
 # Autenticação sem chave (Workload Identity Federation): veja scripts/setup-github-deploy.sh.
 #
 # Configure em Settings → Secrets and variables → Actions:
-#   Variables: FIREBASE_PROJECT, WIF_PROVIDER, WIF_SERVICE_ACCOUNT (e, opcional, APP_DOMAIN)
+#   Variables: FIREBASE_PROJECT, WIF_PROVIDER, WIF_SERVICE_ACCOUNT (e, opcionais, APP_DOMAIN, LANDING_SITE e LANDING_GA_ID)
 name: Deploy
 
 on:
@@ -67,6 +67,8 @@ jobs:
         env:
           FIREBASE_PROJECT: ${{ vars.FIREBASE_PROJECT }}
           APP_DOMAIN: ${{ vars.APP_DOMAIN }}   # opcional: domínio próprio do app
+          LANDING_SITE: ${{ vars.LANDING_SITE }}   # opcional: site da landing page no Firebase Hosting
+          LANDING_GA_ID: ${{ vars.LANDING_GA_ID }}   # opcional: ID do Google Analytics da landing
           FIREBASE_TOOLS_VERSION: "15"
         run: ./deploy.sh
 
@@ -74,4 +76,7 @@ jobs:
         if: success()
         env:
           APP_URL: ${{ vars.APP_DOMAIN && format('https://{0}', vars.APP_DOMAIN) || format('https://{0}.web.app', vars.FIREBASE_PROJECT) }}
-        run: echo "Publicado em $APP_URL" >> "$GITHUB_STEP_SUMMARY"
+          LANDING_SITE: ${{ vars.LANDING_SITE }}
+        run: |
+          echo "Publicado em $APP_URL" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$LANDING_SITE" ]; then echo "Landing: https://$LANDING_SITE.web.app" >> "$GITHUB_STEP_SUMMARY"; fi

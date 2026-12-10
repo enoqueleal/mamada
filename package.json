@@ -2,19 +2,24 @@
   "name": "diario-mamadas-v2",
   "private": true,
   "type": "module",
-  "description": "Testes do Baby Evolution (o app em web/ não tem build).",
+  "description": "Testes e ferramentas do Baby Evolution (o app em web/ e a landing em landing/ não têm build).",
   "scripts": {
     "test": "npm run test:unit && npm run test:rules",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:rules": "node scripts/test-rules.mjs && firebase emulators:exec --only firestore --project demo-mamadas \"node --test --test-concurrency=1 tests/rules/*.test.mjs\"",
-    "dev": "node scripts/test-rules.mjs && cp tests/rules/firestore.test.rules firestore.rules && firebase emulators:start --only auth,firestore,hosting --project demo-mamadas"
+    "dev": "node scripts/test-rules.mjs && node scripts/dev-config.mjs && cp tests/rules/firestore.test.rules firestore.rules && firebase emulators:start --only auth,firestore,hosting --project demo-mamadas",
+    "landing:screens": "node scripts/landing-screens.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
     "firebase": "^12.19.0",
-    "firebase-tools": "^15.38.1"
+    "firebase-tools": "^15.38.1",
+    "puppeteer-core": "^26.1.0",
+    "qrcode": "^1.5.4"
   }
 }

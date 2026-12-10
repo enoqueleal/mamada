@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://babyevolution.app/sitemap.xml
