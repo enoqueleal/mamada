@@ -43,7 +43,11 @@ npx firebase-tools login      # só na primeira vez
 
 O script copia `firestore.rules.template` para `firestore.rules` e publica o app e as regras juntos. O `config.env` e o `firestore.rules` gerado ficam fora do git.
 
-**Versão nova do app.** Quando uma mudança altera o app (`web/`), aumente a `VERSION` de `web/sw.js` (`mamadas-v2-18` → `mamadas-v2-19`) e acrescente a nota da versão no topo de `web/js/releases.js`: a data e frases curtas, do ponto de vista de quem usa ("Agora dá para…"). Depois de atualizar, cada aparelho mostra uma vez a folha "Novidades" com essa nota. Para ajustes pequenos, use `minor: true`: a nota entra no histórico (☰ → Novidades), mas a folha não abre sozinha. O `npm test` falha se a `VERSION` não tiver nota.
+**Versão nova do app.** Quando uma mudança altera o app (`web/`), aumente a `VERSION` de `web/sw.js` (`mamadas-v2-19` → `mamadas-v2-20`) e acrescente a nota da versão no topo de `web/js/releases.js`: a data e frases curtas, do ponto de vista de quem usa ("Agora dá para…"), em `items.pt` e `items.en`. Depois de atualizar, cada aparelho mostra uma vez a folha "Novidades" com essa nota. Para ajustes pequenos, use `minor: true`: a nota entra no histórico (☰ → Novidades), mas a folha não abre sozinha. O `npm test` falha se a `VERSION` não tiver nota nos dois idiomas.
+
+**Português e inglês.** Os textos da interface ficam em `web/js/lang/pt.js` e `web/js/lang/en.js`, com as mesmas chaves; no código, `t('chave', {valor})` (de `web/js/i18n.js`) e, no `index.html`, os atributos `data-i18n`, `data-i18n-html` e `data-i18n-attr`. Texto novo vai para os dois arquivos; o `npm test` falha se faltar uma chave ou um marcador `{…}` num deles. O idioma é escolhido na abertura (`web/js/boot.js`): a escolha em Ajustes, senão quem já usava o app fica em português, senão o `?lang=` da landing, senão o idioma do aparelho. A privacidade existe em `privacidade.html` e `privacy.html`.
+
+**Unidades.** O Firestore guarda sempre ml, g e cm. As onças, libras e polegadas existem só na tela (`web/js/units.js`): a conversão acontece ao mostrar e ao salvar, e o valor não alterado num formulário de edição continua o guardado.
 
 ## 3. Deploy automático pelo GitHub Actions (opcional)
 
@@ -155,7 +159,7 @@ Para rodar no computador, é preciso ter o Node.js 20 ou mais novo e o Java 11 o
 ```bash
 npm install
 npm test            # tudo
-npm run test:unit   # só as funções puras do app (web/js/util.js)
+npm run test:unit   # só as funções puras do app (util.js, i18n.js, units.js)
 npm run test:rules  # só as regras do Firestore, no emulador
 ```
 

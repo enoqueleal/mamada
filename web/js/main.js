@@ -1,12 +1,13 @@
-// Ponto de entrada: liga as peças e registra o service worker.
+// Ponto de entrada: liga as peças e registra o service worker. boot.js vem primeiro: idioma e unidades.
+import './boot.js';
 import { S, nav } from './state.js';
 import { initSession, route, loadFamily, lostAccess, captureMoved } from './session.js';
 import { initFamily, openDiary, closeDiary, welcome, openBabyEdit } from './family.js';
 import { captureInvite, showInvite, initInvites } from './invites.js';
 import { initMembers, renderPeople } from './members.js';
-import { initFeeds, render, renderStatus } from './feeds.js';
+import { initFeeds, render, renderStatus, refreshUnits } from './feeds.js';
 import { initSettings } from './settings.js';
-import { initGrowth, renderGrowth } from './growth.js';
+import { initGrowth, renderGrowth, syncGrowthUnits } from './growth.js';
 import { initCharts } from './charts.js';
 import { initShell, captureAction, runAction } from './shell.js';
 import { initFeedback, feedSaved, surveyDiaryOpened } from './feedback.js';
@@ -21,6 +22,7 @@ function start(){
   captureInvite();
   captureAction();
   Object.assign(nav,{route,loadFamily,lostAccess,openDiary,closeDiary,welcome,invite:showInvite,membersChanged:()=>{renderPeople();renderGrowth()},feedSaved,growthChanged:renderGrowth,editBaby:openBabyEdit,
+    unitsChanged:()=>{refreshUnits();syncGrowthUnits();renderGrowth()},
     diaryOpened:()=>{surveyDiaryOpened();if(!runAction())newsOnDiaryOpen()}});
 
   initFeeds();

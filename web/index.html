@@ -42,317 +42,325 @@
   <p id="gMsg" data-loading="1"></p>
   <button class="gbtn" id="bLogin" hidden>
     <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-    Entrar com Google
+    <span data-i18n="login.button">Entrar com Google</span>
   </button>
-  <button class="manual" id="bOther" hidden>Usar outra conta</button>
-  <a class="manual" id="gPriv" href="privacidade.html" data-priv hidden>Privacidade</a>
+  <button class="manual" id="bOther" hidden data-i18n="gate.other">Usar outra conta</button>
+  <a class="manual" id="gPriv" href="privacidade.html" data-priv hidden data-i18n="menu.privacy">Privacidade</a>
 </section>
 
 <section class="screen" id="welcome" hidden>
   <p class="notice" id="wNotice" hidden></p>
   <form class="f card" id="wFrm" novalidate>
-    <h2>Vamos criar o diário do seu bebê</h2>
-    <label>Nome do bebê<input id="wBaby" maxlength="40" autocomplete="off"></label>
-    <label>Data de nascimento<input type="date" id="wBirth"></label>
-    <label>Sexo<select id="wSex">
-      <option value="F">Menina</option><option value="M">Menino</option><option value="" selected>Prefiro não informar</option></select></label>
-    <label>Seu nome<input id="wName" maxlength="40" autocomplete="given-name"></label>
+    <h2 data-i18n="welcome.title">Vamos criar o diário do seu bebê</h2>
+    <label><span data-i18n="baby.name">Nome do bebê</span><input id="wBaby" maxlength="40" autocomplete="off"></label>
+    <label><span data-i18n="baby.birthDate">Data de nascimento</span><input type="date" id="wBirth"></label>
+    <label><span data-i18n="baby.sex">Sexo</span><select id="wSex">
+      <option value="F" data-i18n="sex.F">Menina</option><option value="M" data-i18n="sex.M">Menino</option><option value="" selected data-i18n="sex.prefer">Prefiro não informar</option></select></label>
+    <label><span data-i18n="welcome.yourName">Seu nome</span><input id="wName" maxlength="40" autocomplete="given-name"></label>
     <p class="err" id="wErr" aria-live="polite"></p>
-    <button type="submit" class="prim">Criar diário</button>
+    <button type="submit" class="prim" data-i18n="welcome.create">Criar diário</button>
   </form>
-  <p class="hint">Recebeu um convite? Abra o link que enviaram para você.</p>
-  <button class="manual" id="wOther">Usar outra conta</button>
+  <p class="hint" data-i18n="welcome.hint">Recebeu um convite? Abra o link que enviaram para você.</p>
+  <button class="manual" id="wOther" data-i18n="gate.other">Usar outra conta</button>
 </section>
 
 <section class="gate" id="invite" hidden>
   <img src="icons/icon-192.png" alt="">
-  <h1 id="iTitle">Convite</h1>
+  <h1 id="iTitle" data-i18n="inv.title">Convite</h1>
   <p id="iMsg" aria-live="polite"></p>
-  <button class="prim big" id="iAccept" hidden>Aceitar convite</button>
-  <button class="manual" id="iLater">Agora não</button>
+  <button class="prim big" id="iAccept" hidden data-i18n="inv.accept">Aceitar convite</button>
+  <button class="manual" id="iLater" data-i18n="later">Agora não</button>
 </section>
 
 <div class="wrap" id="app" hidden>
   <header>
-    <button class="ib" id="bMenu" aria-label="Menu" aria-haspopup="dialog"><svg class="i"><use href="#i-menu"/></svg></button>
+    <button class="ib" id="bMenu" aria-label="Menu" data-i18n-attr="aria-label:menu" aria-haspopup="dialog"><svg class="i"><use href="#i-menu"/></svg></button>
     <div class="baby"><h1 id="hBaby">Baby Evolution</h1><div class="age" id="hAge"></div></div>
     <span class="sync"><span class="dot" id="dot"></span><span id="syncTxt">…</span></span>
   </header>
 
   <section class="status" id="status" aria-live="polite">
-    <div class="lbl" id="stLbl">Última mamada</div>
+    <div class="lbl" id="stLbl" data-i18n="st.last">Última mamada</div>
     <div class="clock" id="stClock">—</div>
     <div class="sub" id="stSub">Nenhuma mamada registrada ainda.</div>
     <div id="stNext"></div>
   </section>
   <div class="run">
-    <button class="btn2" id="bSwap">Trocar lado</button>
-    <button class="prim" id="bStop">Encerrar</button>
-    <button class="btn2" id="bCancel">Cancelar</button>
+    <button class="btn2" id="bSwap" data-i18n="timer.swap">Trocar lado</button>
+    <button class="prim" id="bStop" data-i18n="timer.stop">Encerrar</button>
+    <button class="btn2" id="bCancel" data-i18n="cancel">Cancelar</button>
   </div>
   <div class="acts">
-    <button class="side sL" data-side="E"><span class="ic">E</span>Esquerdo<small>iniciar</small></button>
-    <button class="side sR" data-side="D"><span class="ic">D</span>Direito<small>iniciar</small></button>
-    <button class="side sB" data-side="M"><span class="ic">ml</span>Mamadeira<small>registrar</small></button>
+    <button class="side sL" data-side="E"><span class="ic" data-i18n="side.letter.E">E</span><span data-i18n="side.E">Esquerdo</span><small data-i18n="home.start">iniciar</small></button>
+    <button class="side sR" data-side="D"><span class="ic" data-i18n="side.letter.D">D</span><span data-i18n="side.D">Direito</span><small data-i18n="home.start">iniciar</small></button>
+    <button class="side sB" data-side="M"><span class="ic" id="bBottleU">ml</span><span data-i18n="side.M">Mamadeira</span><small data-i18n="home.log">registrar</small></button>
   </div>
-  <button class="manual" id="bManual">+ Registrar mamada que já aconteceu</button>
+  <button class="manual" id="bManual" data-i18n="home.manual">+ Registrar mamada que já aconteceu</button>
 
-  <div class="dhead"><h2 id="tTitle" aria-live="polite">Hoje</h2><button type="button" class="tback" id="tBack" hidden>Voltar para hoje</button></div>
+  <div class="dhead"><h2 id="tTitle" aria-live="polite">Hoje</h2><button type="button" class="tback" id="tBack" hidden data-i18n="home.backToday">Voltar para hoje</button></div>
   <div class="today">
-    <div class="kpi"><b id="kN">0</b><span>mamadas</span></div>
-    <div class="kpi"><b id="kT">0 min</b><span>no peito</span></div>
-    <div class="kpi"><b id="kM">0 ml</b><span>na mamadeira</span><small id="kMs" hidden></small></div>
-    <div class="kpi"><b id="kI">—</b><span>intervalo médio</span></div>
+    <div class="kpi"><b id="kN">0</b><span data-i18n="kpi.feeds">mamadas</span></div>
+    <div class="kpi"><b id="kT">0 min</b><span data-i18n="kpi.breast">no peito</span></div>
+    <div class="kpi"><b id="kM">0 ml</b><span data-i18n="kpi.bottle">na mamadeira</span><small id="kMs" hidden></small></div>
+    <div class="kpi"><b id="kI">—</b><span data-i18n="kpi.interval">intervalo médio</span></div>
   </div>
-  <div class="bars" id="bars" role="group" aria-label="Mamadas por dia, últimos 7 dias"></div>
+  <div class="bars" id="bars" role="group" aria-label="Mamadas por dia, últimos 7 dias" data-i18n-attr="aria-label:bars.aria"></div>
   <div class="barl" id="barl"></div>
 
   <section class="survey" id="survey" hidden aria-labelledby="svT">
-    <div class="svh"><h2 id="svT">Como está sendo usar o Baby Evolution?</h2><button type="button" class="x" id="svNo" aria-label="Agora não"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <div class="faces" id="svFaces" role="group" aria-labelledby="svT"><button type="button" data-v="1" aria-pressed="false" aria-label="Nota 1 de 5">😞</button><button type="button" data-v="2" aria-pressed="false" aria-label="Nota 2 de 5">🙁</button><button type="button" data-v="3" aria-pressed="false" aria-label="Nota 3 de 5">😐</button><button type="button" data-v="4" aria-pressed="false" aria-label="Nota 4 de 5">🙂</button><button type="button" data-v="5" aria-pressed="false" aria-label="Nota 5 de 5">😍</button></div>
+    <div class="svh"><h2 id="svT" data-i18n="survey.q">Como está sendo usar o Baby Evolution?</h2><button type="button" class="x" id="svNo" aria-label="Agora não" data-i18n-attr="aria-label:later"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="faces" id="svFaces" role="group" aria-labelledby="svT"><button type="button" data-v="1" aria-pressed="false" aria-label="Nota 1 de 5" data-i18n-attr="aria-label:fb.face1">😞</button><button type="button" data-v="2" aria-pressed="false" aria-label="Nota 2 de 5" data-i18n-attr="aria-label:fb.face2">🙁</button><button type="button" data-v="3" aria-pressed="false" aria-label="Nota 3 de 5" data-i18n-attr="aria-label:fb.face3">😐</button><button type="button" data-v="4" aria-pressed="false" aria-label="Nota 4 de 5" data-i18n-attr="aria-label:fb.face4">🙂</button><button type="button" data-v="5" aria-pressed="false" aria-label="Nota 5 de 5" data-i18n-attr="aria-label:fb.face5">😍</button></div>
   </section>
 
   <h2 style="font-size:22px;margin-top:30px" id="hTitle">Últimas mamadas</h2>
   <div class="hist" id="hist"></div>
-  <button class="btn2 wide more" id="bAll" hidden>Ver todas as mamadas</button>
+  <button class="btn2 wide more" id="bAll" hidden data-i18n="home.all">Ver todas as mamadas</button>
 </div>
 
-<dialog id="drawer" tabindex="-1" autofocus class="drawer" aria-label="Menu">
+<dialog id="drawer" tabindex="-1" autofocus class="drawer" aria-label="Menu" data-i18n-attr="aria-label:menu">
   <div class="dw">
   <div class="dh"><span class="av" id="mAv"></span><div><b id="mBaby"></b><div class="age" id="mAge"></div></div></div>
   <nav class="nav">
-    <button type="button" id="mBabyB"><svg class="i"><use href="#i-baby"/></svg>Bebê</button>
-    <button type="button" id="mGrowth"><svg class="i"><use href="#i-growth"/></svg>Crescimento</button>
-    <button type="button" id="mPeople"><svg class="i"><use href="#i-people"/></svg>Pessoas do diário</button>
-    <button type="button" id="mExport"><svg class="i"><use href="#i-down"/></svg>Exportar CSV</button>
-    <button type="button" id="mSettings"><svg class="i"><use href="#i-sliders"/></svg>Ajustes</button>
-    <button type="button" id="mFeedback"><svg class="i"><use href="#i-chat"/></svg>Enviar opinião</button>
-    <button type="button" id="mNews"><svg class="i"><use href="#i-gift"/></svg>Novidades<span class="ndot" id="mNewsDot" hidden></span></button>
-    <button type="button" id="mInstall" hidden><svg class="i"><use href="#i-install"/></svg>Instalar o app</button>
-    <button type="button" id="mPriv"><svg class="i"><use href="#i-shield"/></svg>Privacidade</button>
+    <button type="button" id="mBabyB"><svg class="i"><use href="#i-baby"/></svg><span data-i18n="menu.baby">Bebê</span></button>
+    <button type="button" id="mGrowth"><svg class="i"><use href="#i-growth"/></svg><span data-i18n="menu.growth">Crescimento</span></button>
+    <button type="button" id="mPeople"><svg class="i"><use href="#i-people"/></svg><span data-i18n="menu.people">Pessoas do diário</span></button>
+    <button type="button" id="mExport"><svg class="i"><use href="#i-down"/></svg><span data-i18n="menu.export">Exportar CSV</span></button>
+    <button type="button" id="mSettings"><svg class="i"><use href="#i-sliders"/></svg><span data-i18n="menu.settings">Ajustes</span></button>
+    <button type="button" id="mFeedback"><svg class="i"><use href="#i-chat"/></svg><span data-i18n="menu.feedback">Enviar opinião</span></button>
+    <button type="button" id="mNews"><svg class="i"><use href="#i-gift"/></svg><span data-i18n="menu.news">Novidades</span><span class="ndot" id="mNewsDot" hidden></span></button>
+    <button type="button" id="mInstall" hidden><svg class="i"><use href="#i-install"/></svg><span data-i18n="menu.install">Instalar o app</span></button>
+    <button type="button" id="mPriv"><svg class="i"><use href="#i-shield"/></svg><span data-i18n="menu.privacy">Privacidade</span></button>
   </nav>
   <div class="df"><div class="acct" id="mAcct"></div>
-    <button type="button" class="out" id="mOut"><svg class="i"><use href="#i-out"/></svg>Sair</button>
+    <button type="button" class="out" id="mOut"><svg class="i"><use href="#i-out"/></svg><span data-i18n="menu.out">Sair</span></button>
   </div>
   </div>
 </dialog>
 
 <dialog id="dlg" tabindex="-1" autofocus class="sheet" data-keep>
-  <div class="sh"><h2 id="fTitle">Registrar mamada</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 id="fTitle">Registrar mamada</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <form class="f" id="frm">
-    <label>Início<input type="datetime-local" id="fStart" required></label>
+    <label><span data-i18n="form.start">Início</span><input type="datetime-local" id="fStart" required></label>
     <div class="two">
-      <label>Tipo<select id="fSide">
-        <option value="E">Peito esquerdo</option><option value="D">Peito direito</option>
-        <option value="A">Os dois lados</option><option value="M">Mamadeira</option></select></label>
-      <label id="lDur">Duração (min)<input type="number" id="fDur" min="0" max="240" inputmode="numeric"></label>
+      <label><span data-i18n="type">Tipo</span><select id="fSide">
+        <option value="E" data-i18n="form.side.E">Peito esquerdo</option><option value="D" data-i18n="form.side.D">Peito direito</option>
+        <option value="A" data-i18n="form.side.A">Os dois lados</option><option value="M" data-i18n="form.side.M">Mamadeira</option></select></label>
+      <label id="lDur"><span data-i18n="form.duration">Duração (min)</span><input type="number" id="fDur" min="0" max="240" inputmode="numeric"></label>
     </div>
-    <label id="lMl">Quantidade (ml)<input type="number" id="fMl" min="0" max="500" inputmode="numeric"></label>
-    <div class="field" id="lMilk"><span class="flbl" id="fMilkL">Leite</span>
-      <div class="seg" id="fMilk" role="group" aria-labelledby="fMilkL"><button type="button" data-v="breast" aria-pressed="false">Materno</button><button type="button" data-v="formula" aria-pressed="false">Fórmula</button></div></div>
-    <div class="field"><span class="flbl" id="fBurpL">Arrotou?</span>
-      <div class="seg" id="fBurp" role="group" aria-labelledby="fBurpL"><button type="button" data-v="true" aria-pressed="false">Sim</button><button type="button" data-v="false" aria-pressed="false">Não</button></div></div>
-    <label>Observação<textarea id="fNote" rows="2" maxlength="300" placeholder="ex.: dormiu no fim, regurgitou um pouco"></textarea></label>
+    <label id="lMl"><span id="lMlT">Quantidade (ml)</span><input id="fMl" inputmode="numeric" autocomplete="off"></label>
+    <div class="field" id="lMilk"><span class="flbl" id="fMilkL" data-i18n="form.milk">Leite</span>
+      <div class="seg" id="fMilk" role="group" aria-labelledby="fMilkL"><button type="button" data-v="breast" aria-pressed="false" data-i18n="form.milk.breast">Materno</button><button type="button" data-v="formula" aria-pressed="false" data-i18n="form.milk.formula">Fórmula</button></div></div>
+    <div class="field"><span class="flbl" id="fBurpL" data-i18n="burp.q">Arrotou?</span>
+      <div class="seg" id="fBurp" role="group" aria-labelledby="fBurpL"><button type="button" data-v="true" aria-pressed="false" data-i18n="yes">Sim</button><button type="button" data-v="false" aria-pressed="false" data-i18n="no">Não</button></div></div>
+    <label><span data-i18n="note">Observação</span><textarea id="fNote" rows="2" maxlength="300" placeholder="ex.: dormiu no fim, regurgitou um pouco" data-i18n-attr="placeholder:form.notePh"></textarea></label>
     <p class="err" id="fErr" aria-live="polite"></p>
     <div class="fbtns">
-      <button type="button" class="del" id="fDel">Apagar</button>
-      <button type="button" class="btn2" id="fCancel">Cancelar</button>
-      <button type="submit" class="prim">Salvar</button>
+      <button type="button" class="del" id="fDel" data-i18n="delete">Apagar</button>
+      <button type="button" class="btn2" id="fCancel" data-i18n="cancel">Cancelar</button>
+      <button type="submit" class="prim" data-i18n="save">Salvar</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="doneDlg" class="sheet" tabindex="-1" autofocus>
-  <div class="sh"><h2>Mamada salva</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="done.saved">Mamada salva</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f done">
     <p class="pill" id="kSum"></p>
-    <h3 id="kBurpL">Arrotou?</h3>
-    <div class="seg lg" id="kBurp" role="group" aria-labelledby="kBurpL"><button type="button" data-v="true">Sim</button><button type="button" data-v="false">Não</button></div>
+    <h3 id="kBurpL" data-i18n="burp.q">Arrotou?</h3>
+    <div class="seg lg" id="kBurp" role="group" aria-labelledby="kBurpL"><button type="button" data-v="true" data-i18n="yes">Sim</button><button type="button" data-v="false" data-i18n="no">Não</button></div>
   </div>
 </dialog>
 
 <dialog id="histDlg" class="sheet full" tabindex="-1" autofocus>
-  <div class="sh"><h2>Histórico</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="hist.title">Histórico</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f">
     <div class="hist" id="histAll"></div>
-    <button type="button" class="btn2 wide" id="bMore" hidden>Mostrar mais</button>
+    <button type="button" class="btn2 wide" id="bMore" hidden data-i18n="hist.more">Mostrar mais</button>
   </div>
 </dialog>
 
 <dialog id="growthDlg" class="sheet full" tabindex="-1" autofocus>
-  <div class="sh"><h2>Crescimento</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="menu.growth">Crescimento</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f">
     <dl class="facts gsum" id="gSum" hidden></dl>
     <section class="who" aria-labelledby="gWhoT">
-      <h3 id="gWhoT">Curvas da OMS</h3>
+      <h3 id="gWhoT" data-i18n="chart.title">Curvas da OMS</h3>
       <div class="fbw" id="gWhoBody">
-        <div class="seg" id="gTabs" role="group" aria-labelledby="gWhoT"><button type="button" data-v="weight" aria-pressed="true">Peso</button><button type="button" data-v="length" aria-pressed="false">Comprimento</button><button type="button" data-v="head" aria-pressed="false">Cabeça</button></div>
+        <div class="seg" id="gTabs" role="group" aria-labelledby="gWhoT"><button type="button" data-v="weight" aria-pressed="true" data-i18n="chart.tab.weight">Peso</button><button type="button" data-v="length" aria-pressed="false" data-i18n="chart.tab.length">Comprimento</button><button type="button" data-v="head" aria-pressed="false" data-i18n="chart.tab.head">Cabeça</button></div>
         <div class="chart" id="gChart"></div>
         <p class="gcap" id="gCap" aria-live="polite"></p>
         <p class="gnote" id="gWhoNote"></p>
       </div>
-      <div class="fbw" id="gNoSex" hidden><p id="gNoSexT"></p><button type="button" class="btn2 wide" id="gSexBtn">Informar o sexo</button></div>
-      <p id="gWhoErr" hidden>Não consegui carregar as curvas. Confira a internet e tente de novo.</p>
+      <div class="fbw" id="gNoSex" hidden><p id="gNoSexT"></p><button type="button" class="btn2 wide" id="gSexBtn" data-i18n="chart.setSex">Informar o sexo</button></div>
+      <p id="gWhoErr" hidden data-i18n="chart.err">Não consegui carregar as curvas. Confira a internet e tente de novo.</p>
     </section>
     <div class="gempty" id="gEmpty" hidden>
-      <p class="empty">Nenhuma medida registrada ainda.</p>
-      <button type="button" class="btn2 wide" id="gBirth">Registrar medidas do nascimento</button>
+      <p class="empty" data-i18n="growth.empty">Nenhuma medida registrada ainda.</p>
+      <button type="button" class="btn2 wide" id="gBirth" data-i18n="growth.birth">Registrar medidas do nascimento</button>
     </div>
-    <button type="button" class="prim wide" id="gAdd"><svg class="i"><use href="#i-plus"/></svg>Registrar medida</button>
+    <button type="button" class="prim wide" id="gAdd"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="growth.new">Registrar medida</span></button>
     <div class="hist" id="gList"></div>
   </div>
 </dialog>
 
 <dialog id="gDlg" tabindex="-1" autofocus class="sheet" data-keep>
-  <div class="sh"><h2 id="gTitle">Registrar medida</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 id="gTitle">Registrar medida</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <form class="f" id="gFrm" novalidate>
-    <label>Data<input type="date" id="gDate" required></label>
-    <label>Peso (kg)<input id="gKg" inputmode="decimal" autocomplete="off" placeholder="ex.: 4,82"></label>
-    <div class="two">
-      <label>Comprimento (cm)<input id="gLen" inputmode="decimal" autocomplete="off" placeholder="ex.: 55,5"></label>
-      <label>Perímetro da cabeça (cm)<input id="gHead" inputmode="decimal" autocomplete="off" placeholder="ex.: 38"></label>
+    <label><span data-i18n="date">Data</span><input type="date" id="gDate" required></label>
+    <label id="gWkg"><span data-i18n="growth.f.weight.metric">Peso (kg)</span><input id="gKg" inputmode="decimal" autocomplete="off" placeholder="ex.: 4,82" data-i18n-attr="placeholder:growth.ph.weight"></label>
+    <div class="two" id="gWus" hidden>
+      <label><span data-i18n="growth.f.weight.lb">Peso (lb)</span><input id="gLb" inputmode="numeric" autocomplete="off"></label>
+      <label><span data-i18n="growth.f.weight.oz">oz</span><input id="gOz" inputmode="decimal" autocomplete="off"></label>
     </div>
-    <label>Observação<textarea id="gNote" rows="2" maxlength="300" placeholder="ex.: consulta de 2 meses"></textarea></label>
+    <div class="two">
+      <label><span id="lLen">Comprimento (cm)</span><input id="gLen" inputmode="decimal" autocomplete="off" placeholder="ex.: 55,5"></label>
+      <label><span id="lHead">Perímetro da cabeça (cm)</span><input id="gHead" inputmode="decimal" autocomplete="off" placeholder="ex.: 38"></label>
+    </div>
+    <label><span data-i18n="note">Observação</span><textarea id="gNote" rows="2" maxlength="300" placeholder="ex.: consulta de 2 meses" data-i18n-attr="placeholder:growth.notePh"></textarea></label>
     <p class="err" id="gErr" aria-live="polite"></p>
     <div class="fbtns">
-      <button type="button" class="del" id="gDel">Apagar</button>
-      <button type="button" class="btn2" id="gCancel">Cancelar</button>
-      <button type="submit" class="prim">Salvar</button>
+      <button type="button" class="del" id="gDel" data-i18n="delete">Apagar</button>
+      <button type="button" class="btn2" id="gCancel" data-i18n="cancel">Cancelar</button>
+      <button type="submit" class="prim" data-i18n="save">Salvar</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="babyView" tabindex="-1" autofocus class="sheet">
-  <div class="sh"><h2>Bebê</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="menu.baby">Bebê</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f">
     <div class="hero"><span class="av lg" id="vAv"></span><div><h3 id="vName"></h3><div class="age" id="vAge"></div></div></div>
     <dl class="facts">
-      <div><dt>Nascimento</dt><dd id="vBirth"></dd></div>
-      <div><dt>Sexo</dt><dd id="vSex"></dd></div>
+      <div><dt data-i18n="baby.birth">Nascimento</dt><dd id="vBirth"></dd></div>
+      <div><dt data-i18n="baby.sex">Sexo</dt><dd id="vSex"></dd></div>
     </dl>
     <button type="button" class="wline" id="vWeight" hidden></button>
-    <button type="button" class="btn2 wide" id="vEdit">Editar</button>
+    <button type="button" class="btn2 wide" id="vEdit" data-i18n="edit">Editar</button>
   </div>
 </dialog>
 
 <dialog id="baby" tabindex="-1" autofocus class="sheet" data-keep>
-  <div class="sh"><h2>Editar dados do bebê</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="baby.editTitle">Editar dados do bebê</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <form class="f" id="bFrm" novalidate>
-    <label>Nome do bebê<input id="bName" maxlength="40" autocomplete="off"></label>
-    <label>Data de nascimento<input type="date" id="bBirth"></label>
-    <label>Sexo<select id="bSex">
-      <option value="F">Menina</option><option value="M">Menino</option><option value="">Prefiro não informar</option></select></label>
+    <label><span data-i18n="baby.name">Nome do bebê</span><input id="bName" maxlength="40" autocomplete="off"></label>
+    <label><span data-i18n="baby.birthDate">Data de nascimento</span><input type="date" id="bBirth"></label>
+    <label><span data-i18n="baby.sex">Sexo</span><select id="bSex">
+      <option value="F" data-i18n="sex.F">Menina</option><option value="M" data-i18n="sex.M">Menino</option><option value="" data-i18n="sex.prefer">Prefiro não informar</option></select></label>
     <p class="err" id="bErr" aria-live="polite"></p>
     <div class="fbtns">
-      <button type="button" class="btn2" id="bCancel">Cancelar</button>
-      <button type="submit" class="prim">Salvar</button>
+      <button type="button" class="btn2" id="bCancel" data-i18n="cancel">Cancelar</button>
+      <button type="submit" class="prim" data-i18n="save">Salvar</button>
     </div>
-    <div class="zone"><button type="button" class="del" id="bDelete">Excluir diário</button></div>
+    <div class="zone"><button type="button" class="del" id="bDelete" data-i18n="del.title">Excluir diário</button></div>
   </form>
 </dialog>
 
 <dialog id="delDlg" tabindex="-1" autofocus class="sheet" data-keep>
-  <div class="sh"><h2>Excluir diário</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="del.title">Excluir diário</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <form class="f" id="dFrm" novalidate>
     <p id="dText"></p>
     <label><span id="dLblTxt"></span><input id="dName" autocomplete="off"></label>
     <p class="err" id="dErr" aria-live="polite"></p>
     <div class="fbtns">
-      <button type="button" class="btn2" id="dCancel">Cancelar</button>
-      <button type="submit" class="danger" id="dGo" disabled>Excluir para sempre</button>
+      <button type="button" class="btn2" id="dCancel" data-i18n="cancel">Cancelar</button>
+      <button type="submit" class="danger" id="dGo" disabled data-i18n="del.go">Excluir para sempre</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="setup" tabindex="-1" autofocus class="sheet">
-  <div class="sh"><h2>Ajustes</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="menu.settings">Ajustes</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <form class="f" id="sFrm">
     <div class="acct" id="sAcct"></div>
-    <label>Nome que aparece nos registros
-      <span class="inline"><input id="sName" maxlength="40" required><button type="submit" class="prim">Salvar</button></span></label>
-    <label class="switch"><span>Perguntar se arrotou ao encerrar<small>Abre a pergunta depois de "Encerrar", neste aparelho.</small></span><input type="checkbox" id="sAskBurp" role="switch"></label>
-    <label class="switch"><span>Pedir minha opinião de vez em quando<small>Uma pergunta rápida depois de salvar uma mamada, neste aparelho.</small></span><input type="checkbox" id="sAskSurvey" role="switch"></label>
+    <label><span data-i18n="set.name">Nome que aparece nos registros</span>
+      <span class="inline"><input id="sName" maxlength="40" required><button type="submit" class="prim" data-i18n="save">Salvar</button></span></label>
+    <div class="field"><span class="flbl" id="sLangL" data-i18n="set.lang">Idioma</span>
+      <div class="seg" id="sLang" role="group" aria-labelledby="sLangL"><button type="button" data-v="pt" lang="pt-BR" aria-pressed="false">Português</button><button type="button" data-v="en" lang="en" aria-pressed="false">English</button></div></div>
+    <div class="field"><span class="flbl" id="sUnitsL" data-i18n="set.units">Unidades</span>
+      <div class="seg units" id="sUnits" role="group" aria-labelledby="sUnitsL"><button type="button" data-v="metric" aria-pressed="false" data-i18n="set.units.metric">Métrico (ml, kg, cm)</button><button type="button" data-v="us" aria-pressed="false" data-i18n="set.units.us">Americano (oz, lb, in)</button></div></div>
+    <label class="switch"><span><span data-i18n="set.burp">Perguntar se arrotou ao encerrar</span><small data-i18n="set.burpHelp">Abre a pergunta depois de "Encerrar", neste aparelho.</small></span><input type="checkbox" id="sAskBurp" role="switch"></label>
+    <label class="switch"><span><span data-i18n="set.survey">Pedir minha opinião de vez em quando</span><small data-i18n="set.surveyHelp">Uma pergunta rápida depois de salvar uma mamada, neste aparelho.</small></span><input type="checkbox" id="sAskSurvey" role="switch"></label>
   </form>
 </dialog>
 
 <dialog id="newsDlg" tabindex="-1" autofocus class="sheet">
-  <div class="sh"><h2>Novidades</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="menu.news">Novidades</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f">
     <div class="news" id="newsBody"></div>
-    <button type="button" class="prim wide" data-close>Entendi</button>
+    <button type="button" class="prim wide" data-close data-i18n="news.ok">Entendi</button>
   </div>
 </dialog>
 
 <dialog id="fbDlg" tabindex="-1" autofocus class="sheet" data-keep>
-  <div class="sh"><h2 id="fbTitle">Sua opinião</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 id="fbTitle" data-i18n="fb.title.survey">Sua opinião</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <form class="f" id="fbFrm" novalidate>
     <div class="fbw" id="fbForm">
-      <div class="field" id="fbKindW"><span class="flbl" id="fbKindL">Tipo</span>
-        <div class="seg kinds" id="fbKind" role="group" aria-labelledby="fbKindL"><button type="button" data-v="praise" aria-pressed="false">Elogio</button><button type="button" data-v="problem" aria-pressed="false">Problema</button><button type="button" data-v="idea" aria-pressed="false">Ideia</button><button type="button" data-v="other" aria-pressed="false">Outro</button></div></div>
+      <div class="field" id="fbKindW"><span class="flbl" id="fbKindL" data-i18n="type">Tipo</span>
+        <div class="seg kinds" id="fbKind" role="group" aria-labelledby="fbKindL"><button type="button" data-v="praise" aria-pressed="false" data-i18n="fb.kind.praise">Elogio</button><button type="button" data-v="problem" aria-pressed="false" data-i18n="fb.kind.problem">Problema</button><button type="button" data-v="idea" aria-pressed="false" data-i18n="fb.kind.idea">Ideia</button><button type="button" data-v="other" aria-pressed="false" data-i18n="fb.kind.other">Outro</button></div></div>
       <div class="field"><span class="flbl" id="fbScoreL">Sua nota</span>
-        <div class="faces" id="fbScore" role="group" aria-labelledby="fbScoreL"><button type="button" data-v="1" aria-pressed="false" aria-label="Nota 1 de 5">😞</button><button type="button" data-v="2" aria-pressed="false" aria-label="Nota 2 de 5">🙁</button><button type="button" data-v="3" aria-pressed="false" aria-label="Nota 3 de 5">😐</button><button type="button" data-v="4" aria-pressed="false" aria-label="Nota 4 de 5">🙂</button><button type="button" data-v="5" aria-pressed="false" aria-label="Nota 5 de 5">😍</button></div></div>
+        <div class="faces" id="fbScore" role="group" aria-labelledby="fbScoreL"><button type="button" data-v="1" aria-pressed="false" aria-label="Nota 1 de 5" data-i18n-attr="aria-label:fb.face1">😞</button><button type="button" data-v="2" aria-pressed="false" aria-label="Nota 2 de 5" data-i18n-attr="aria-label:fb.face2">🙁</button><button type="button" data-v="3" aria-pressed="false" aria-label="Nota 3 de 5" data-i18n-attr="aria-label:fb.face3">😐</button><button type="button" data-v="4" aria-pressed="false" aria-label="Nota 4 de 5" data-i18n-attr="aria-label:fb.face4">🙂</button><button type="button" data-v="5" aria-pressed="false" aria-label="Nota 5 de 5" data-i18n-attr="aria-label:fb.face5">😍</button></div></div>
       <label><span id="fbMsgL">O que podemos melhorar?</span><textarea id="fbMsg" rows="4" maxlength="1000" aria-describedby="fbHelp fbCount"></textarea>
         <span class="fbm"><small id="fbHelp"></small><small id="fbCount" aria-live="polite"></small></span></label>
       <label class="check"><input type="checkbox" id="fbMail"><span id="fbMailL">Pode me responder por e-mail</span></label>
       <p class="err" id="fbErr" aria-live="polite"></p>
       <div class="fbtns">
-        <button type="button" class="btn2" id="fbSkip">Pular</button>
-        <button type="submit" class="prim" id="fbSend">Enviar</button>
+        <button type="button" class="btn2" id="fbSkip" data-i18n="fb.skip">Pular</button>
+        <button type="submit" class="prim" id="fbSend" data-i18n="fb.send">Enviar</button>
       </div>
     </div>
     <div class="fbw done" id="fbThanks" hidden>
-      <h3>Obrigado! Sua opinião ajuda a melhorar o app.</h3>
-      <p id="fbOff" hidden>Ela será enviada quando a internet voltar.</p>
-      <button type="button" class="btn2 wide" id="fbShare" hidden><svg class="i"><use href="#i-share"/></svg>Indicar a outra família</button>
-      <button type="button" class="prim wide" data-close>Fechar</button>
+      <h3 data-i18n="fb.thanks">Obrigado! Sua opinião ajuda a melhorar o app.</h3>
+      <p id="fbOff" hidden data-i18n="fb.offline">Ela será enviada quando a internet voltar.</p>
+      <button type="button" class="btn2 wide" id="fbShare" hidden><svg class="i"><use href="#i-share"/></svg><span data-i18n="fb.share">Indicar a outra família</span></button>
+      <button type="button" class="prim wide" data-close data-i18n="close">Fechar</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="people" tabindex="-1" autofocus class="sheet">
-  <div class="sh"><h2>Pessoas do diário</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="menu.people">Pessoas do diário</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f">
     <ul class="plist" id="pList"></ul>
-    <button type="button" class="prim wide" id="pInvite"><svg class="i"><use href="#i-plus"/></svg>Convidar pessoa</button>
+    <button type="button" class="prim wide" id="pInvite"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="people.invite">Convidar pessoa</span></button>
     <div id="pPend" hidden>
-      <h3>Convites pendentes</h3>
+      <h3 data-i18n="people.pending">Convites pendentes</h3>
       <ul class="plist" id="pInvites"></ul>
     </div>
-    <div class="zone"><button type="button" class="del" id="pLeave">Sair do diário</button></div>
+    <div class="zone"><button type="button" class="del" id="pLeave" data-i18n="people.leave">Sair do diário</button></div>
   </div>
 </dialog>
 
 <dialog id="invDlg" tabindex="-1" autofocus class="sheet">
-  <div class="sh"><h2>Convite criado</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="inv.created">Convite criado</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f inv">
     <span class="invic"><svg class="i"><use href="#i-mail"/></svg></span>
     <h3 id="cTitle"></h3>
-    <p>Envie para a pessoa que vai acompanhar as mamadas com você.</p>
+    <p data-i18n="inv.send">Envie para a pessoa que vai acompanhar as mamadas com você.</p>
     <p class="pill" id="cValid"></p>
-    <button type="button" class="prim wide" id="cShare"><svg class="i"><use href="#i-share"/></svg>Compartilhar</button>
-    <button type="button" class="btn2 wide" id="cCopy"><svg class="i"><use href="#i-copy"/></svg>Copiar link</button>
+    <button type="button" class="prim wide" id="cShare"><svg class="i"><use href="#i-share"/></svg><span data-i18n="inv.share">Compartilhar</span></button>
+    <button type="button" class="btn2 wide" id="cCopy"><svg class="i"><use href="#i-copy"/></svg><span data-i18n="inv.copy">Copiar link</span></button>
   </div>
 </dialog>
 
 <dialog id="privDlg" tabindex="-1" autofocus class="sheet full">
-  <div class="sh"><h2>Privacidade</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="menu.privacy">Privacidade</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f doc" id="privBody"></div>
 </dialog>
 
 <dialog id="installDlg" tabindex="-1" autofocus class="sheet">
-  <div class="sh"><h2>Instalar o app</h2><button type="button" class="x" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh"><h2 data-i18n="menu.install">Instalar o app</h2><button type="button" class="x" data-close aria-label="Fechar" data-i18n-attr="aria-label:close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="f">
-    <p>Com o app na Tela de Início, ele abre em tela cheia, como os outros aplicativos.</p>
+    <p data-i18n="install.text">Com o app na Tela de Início, ele abre em tela cheia, como os outros aplicativos.</p>
     <ol class="steps">
-      <li>Toque em <b>Compartilhar</b> <svg class="i"><use href="#i-share"/></svg> na barra do Safari.</li>
-      <li>Escolha <b>Adicionar à Tela de Início</b>.</li>
-      <li>Toque em <b>Adicionar</b>.</li>
+      <li data-i18n-html="install.step1">Toque em <b>Compartilhar</b> <svg class="i"><use href="#i-share"/></svg> na barra do Safari.</li>
+      <li data-i18n-html="install.step2">Escolha <b>Adicionar à Tela de Início</b>.</li>
+      <li data-i18n-html="install.step3">Toque em <b>Adicionar</b>.</li>
     </ol>
   </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" popover="manual"><span id="toastMsg"></span><button type="button" id="toastAct" hidden></button></div>
-<div class="upd" id="upd" role="status" hidden><span>Nova versão disponível</span><button type="button" id="updGo">Atualizar</button></div>
+<div class="upd" id="upd" role="status" hidden><span data-i18n="upd.text">Nova versão disponível</span><button type="button" id="updGo" data-i18n="upd.go">Atualizar</button></div>
 
 <script type="module" src="js/main.js"></script>
 <script>
@@ -360,7 +368,7 @@
 if('serviceWorker' in navigator&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{
   const u=document.getElementById('upd');u.hidden=false;document.getElementById('updGo').onclick=()=>location.reload()});
 // Se o SDK não carregar (ex.: primeira abertura sem internet), mostra um aviso em vez de tela vazia.
-setTimeout(()=>{const g=document.getElementById('gate'),m=document.getElementById('gMsg');if(m&&!g.hidden&&m.dataset.loading)m.textContent='Não consegui carregar. Confira a internet e abra de novo.'},12000);
+setTimeout(()=>{const g=document.getElementById('gate'),m=document.getElementById('gMsg');if(m&&!g.hidden&&m.dataset.loading)m.textContent=document.documentElement.lang==='en'?'Couldn\'t load. Check your internet and open the app again.':'Não consegui carregar. Confira a internet e abra de novo.'},12000);
 </script>
 </body>
 </html>

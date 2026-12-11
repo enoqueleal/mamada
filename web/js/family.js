@@ -3,7 +3,8 @@ import { db, doc, collection, onSnapshot, runTransaction, updateDoc, writeBatch,
 import { $, toast, show, hide, screen, isOpen } from './ui.js';
 import { S, nav, refs, isOwner } from './state.js';
 import { needsServer, server, OFFLINE } from './online.js';
-import { babyAge, babyError, isoDate, sameName, brDate, sexLabel, initial, fmtKg, BATCH_SIZE } from './util.js';
+import { babyAge, babyError, isoDate, sameName, brDate, sexLabel, initial, fmtKg, ddmm, BATCH_SIZE } from './util.js';
+import { t } from './i18n.js';
 import { rememberBaby, lostAccess, otherAccount } from './session.js';
 import { startFeeds, stopFeeds, renderEmpty } from './feeds.js';
 import { startGrowth, stopGrowth, renderGrowth, latestWeight, openGrowth } from './growth.js';
@@ -28,16 +29,16 @@ async function createDiary(e){
   const family={babyName:v.babyName.slice(0,40),babyBirthDate:v.birth,babySex:sexValue($('wSex').value),ownerUid:uid,createdAt:now};
   const name=v.name.slice(0,40),fref=doc(collection(db,'families'));
   try{
-    const r=await needsServer('criar o diário',()=>server(runTransaction(db,async t=>{
+    const r=await needsServer(t('offline.createDiary'),()=>server(runTransaction(db,async t=>{
       t.set(fref,family);
       t.set(refs.member(uid,fref.id),{name,email:S.user.email,role:'owner',joinedAt:now,inviteId:null});
       t.set(refs.user(),{name,familyId:fref.id,createdAt:S.profile.createdAt});
     })),msg=>{$('wErr').textContent=msg});
     if(r===OFFLINE){btn.disabled=false;return}
-  }catch(e){$('wErr').textContent='Não foi possível criar o diário. Tente de novo.';btn.disabled=false;return}
+  }catch(e){$('wErr').textContent=t('welcome.err');btn.disabled=false;return}
   S.profile={...S.profile,name,familyId:fref.id};S.familyId=fref.id;S.family=family;rememberBaby(fref.id,family.babyName);
   track('family_created');
-  openDiary();toast('Diário criado');
+  openDiary();toast(t('welcome.created'));
 }
 
 /* ---------- abrir e fechar ---------- */
@@ -61,13 +62,13 @@ export function openDiary(){
 }
 export function closeDiary(keepFamily=false){
   unsubs.forEach(u=>u());unsubs=[];stopFeeds();stopGrowth();S.members=new Map();
-  if(!keepFamily){S.familyId=null;S.family=null;document.title='Baby Evolution'}
+  if(!keepFamily){S.familyId=null;S.family=null;document.title=t('app.title')}
 }
 export function renderHeader(){
   if(!S.family)return;
   $('hBaby').textContent=S.family.babyName;
   $('hAge').textContent=babyAge(S.family.babyBirthDate);
-  document.title=S.family.babyName+' · Baby Evolution';
+  document.title=t('app.titleBaby',{baby:S.family.babyName});
 }
 
 /* ---------- bebê: consulta para todos, edição só para a responsável ---------- */
@@ -77,7 +78,7 @@ function fillBabyView(){
   $('vBirth').textContent=brDate(f.babyBirthDate);$('vSex').textContent=sexLabel(f.babySex);
   $('vEdit').hidden=!isOwner();
   const w=latestWeight();$('vWeight').hidden=!w;
-  if(w)$('vWeight').textContent='Último peso: '+fmtKg(w.weightG)+' em '+w.date.slice(8,10)+'/'+w.date.slice(5,7);
+  if(w)$('vWeight').textContent=t('baby.lastWeight',{w:fmtKg(w.weightG),date:ddmm(new Date(+w.date.slice(0,4),+w.date.slice(5,7)-1,+w.date.slice(8,10)))});
 }
 export function openBaby(opts){fillBabyView();show($('babyView'),opts)}
 // back: aberta por cima de outra folha (as curvas da OMS); salvar ou cancelar volta para ela.
@@ -92,18 +93,18 @@ function saveBaby(e){
   const v={babyName:$('bName').value.trim(),birth:$('bBirth').value};
   const err=babyError(v);$('bErr').textContent=err;if(err)return;
   updateDoc(refs.family(),{babyName:v.babyName.slice(0,40),babyBirthDate:v.birth,babySex:sexValue($('bSex').value)})
-    .catch(e=>toast(e&&e.code==='permission-denied'?'Sem permissão para salvar':'Não foi possível salvar'));
+    .catch(e=>toast(t(e&&e.code==='permission-denied'?'err.saveDenied':'err.save')));
   S.family={...S.family,babyName:v.babyName.slice(0,40),babyBirthDate:v.birth,babySex:sexValue($('bSex').value)};
   renderHeader();renderGrowth();
   if(editBack)hide($('baby'));else openBaby({replace:true});
-  toast('Salvo');
+  toast(t('saved'));
 }
 
 /* ---------- excluir ---------- */
 function openDelete(){
   const n=S.family.babyName;
-  $('dText').textContent='Isso apaga todas as mamadas, medidas e pessoas do diário de '+n+'. Não dá para desfazer.';
-  $('dLblTxt').textContent='Digite '+n+' para confirmar';
+  $('dText').textContent=t('del.text',{baby:n});
+  $('dLblTxt').textContent=t('del.type',{baby:n});
   $('dName').value='';$('dErr').textContent='';$('dGo').disabled=true;
   show($('delDlg'),{replace:true});
 }
@@ -116,10 +117,10 @@ async function deleteAll(list){
 async function deleteDiary(e){
   e.preventDefault();
   if(!sameName($('dName').value,S.family.babyName)||!isOwner())return;
-  const f=S.familyId,uid=S.user.uid,go=$('dGo');go.disabled=true;$('dErr').textContent='Excluindo…';
+  const f=S.familyId,uid=S.user.uid,go=$('dGo');go.disabled=true;$('dErr').textContent=t('del.deleting');
   S.leaving=true;
   try{
-    const r=await needsServer('excluir o diário',async()=>{
+    const r=await needsServer(t('offline.deleteDiary'),async()=>{
       const feeds=await server(getDocsFromServer(refs.feeds(f)));
       await deleteAll([...feeds.docs.map(d=>d.ref),refs.now(f)]);
       const growth=await server(getDocsFromServer(refs.growth(f)));
@@ -133,9 +134,9 @@ async function deleteDiary(e){
       await server(b.commit());
     },msg=>{$('dErr').textContent=msg});
     if(r===OFFLINE){S.leaving=false;go.disabled=false;return}
-  }catch(err){S.leaving=false;go.disabled=false;$('dErr').textContent='Não foi possível excluir. Tente de novo.';return}
+  }catch(err){S.leaving=false;go.disabled=false;$('dErr').textContent=t('del.err');return}
   hide($('delDlg'));closeDiary();S.profile.familyId=null;S.leaving=false;
-  welcome();toast('Diário excluído');
+  welcome();toast(t('del.done'));
 }
 
 export function initFamily(){

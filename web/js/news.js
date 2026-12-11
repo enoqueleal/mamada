@@ -4,6 +4,7 @@ import { $, store, show } from './ui.js';
 import { S } from './state.js';
 import { whenLoaded } from './feeds.js';
 import { esc, longDate, newsSince } from './util.js';
+import { t, lang } from './i18n.js';
 import { RELEASES } from './releases.js';
 
 const SEEN='mamadas.seenVersion',MENU='mamadas.newsMenuSeen';
@@ -11,7 +12,7 @@ const current=()=>RELEASES[0].version;
 
 function fill(list){
   $('newsBody').innerHTML=list.map(r=>'<section><h3>'+esc(longDate(r.date))+'</h3><ul>'
-    +r.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul></section>').join('');
+    +(r.items[lang()]||r.items.pt).map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul></section>').join('');
 }
 function open(list,source){fill(list);show($('newsDlg'));try{$('newsDlg').scrollTop=0}catch(e){}track('release_notes_viewed',{source})}
 
@@ -33,6 +34,6 @@ export function newsOnDiaryOpen(){
 export function renderNewsItem(){
   const fresh=!store.get(MENU,false);
   $('mNewsDot').hidden=!fresh;
-  $('mNews').setAttribute('aria-label',fresh?'Novidades, novo':'Novidades');
+  $('mNews').setAttribute('aria-label',t(fresh?'news.menuNew':'news.menu'));
 }
 export function openNews(){store.set(MENU,true);renderNewsItem();open(RELEASES,'menu')}

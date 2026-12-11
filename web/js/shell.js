@@ -1,7 +1,8 @@
 // Casca do app: menu (gaveta), privacidade dentro do app, instalação, atalhos do ícone e busca de nova versão.
 import { $, show, hide, via, standalone } from './ui.js';
 import { S } from './state.js';
-import { babyAge, initial, appAction } from './util.js';
+import { babyAge, initial, appAction, esc } from './util.js';
+import { t, lang } from './i18n.js';
 import { logout } from './session.js';
 import { openBaby } from './family.js';
 import { openPeople } from './members.js';
@@ -16,7 +17,7 @@ function openMenu(){
   const f=S.family;
   $('mAv').textContent=initial(f&&f.babyName);$('mBaby').textContent=f?f.babyName:'';
   $('mAge').textContent=f?babyAge(f.babyBirthDate):'';
-  $('mAcct').textContent='Conectado como '+(S.user&&S.user.email||'');
+  $('mAcct').textContent=t('signedInAs',{email:S.user&&S.user.email||''});
   $('mInstall').hidden=!canInstall();renderNewsItem();
   show($('drawer'));
 }
@@ -28,13 +29,13 @@ async function openPrivacy(){
   show($('privDlg'));
   const box=$('privBody');
   if(privHtml){box.innerHTML=privHtml;return}
-  box.innerHTML='<p class="meta">Carregando…</p>';
+  box.innerHTML='<p class="meta">'+esc(t('loading'))+'</p>';
   try{
-    const r=await fetch('privacidade.html');if(!r.ok)throw 0;
+    const r=await fetch(t('priv.file'));if(!r.ok)throw 0;
     const main=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('main');
-    main.querySelectorAll('.back,h1').forEach(e=>e.remove());
+    main.querySelectorAll('.back,.langs,h1').forEach(e=>e.remove());
     privHtml=main.innerHTML;box.innerHTML=privHtml;
-  }catch(e){box.innerHTML='<p>Não consegui abrir agora. Confira a internet e tente de novo.</p>'}
+  }catch(e){box.innerHTML='<p>'+esc(t('priv.err'))+'</p>'}
 }
 
 /* ---------- instalação ---------- */

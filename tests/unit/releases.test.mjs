@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RELEASES } from '../../web/js/releases.js';
 import { newsSince, longDate, versionNumber, isIsoDate } from '../../web/js/util.js';
+import { setLanguage } from '../../web/js/i18n.js';
 
 const SW = readFileSync(new URL('../../web/sw.js', import.meta.url), 'utf8');
 const VERSION = /const VERSION = '([^']+)'/.exec(SW)[1];
@@ -18,7 +19,11 @@ test('cada versão tem formato, data e itens; ordem decrescente e sem repetiçã
   nums.slice(1).forEach((n, i) => assert.ok(n < nums[i], `ordem: ${nums[i]} antes de ${n}`));
   for (const r of RELEASES) {
     assert.ok(isIsoDate(r.date), `${r.version}: data inválida`);
-    assert.ok(Array.isArray(r.items) && r.items.length && r.items.every(s => typeof s === 'string' && s.trim()), `${r.version}: sem itens`);
+    for (const l of ['pt', 'en']) {
+      const it = r.items && r.items[l];
+      assert.ok(Array.isArray(it) && it.length && it.every(s => typeof s === 'string' && s.trim()),
+        `${r.version}: falta a nota ${l === 'en' ? 'em inglês' : 'em português'}`);
+    }
     assert.ok(r.minor === undefined || r.minor === true, `${r.version}: minor`);
   }
 });
@@ -52,4 +57,6 @@ test('newsSince: versão vista fora da lista mostra as 3 mais novas sem minor', 
 test('longDate por extenso', () => {
   assert.equal(longDate('2026-12-11'), '11 de dezembro de 2026');
   assert.equal(longDate('2027-03-01'), '1 de março de 2027');
+  setLanguage('en');
+  try { assert.equal(longDate('2026-12-11'), 'December 11, 2026') } finally { setLanguage('pt') }
 });

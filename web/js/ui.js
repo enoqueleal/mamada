@@ -1,4 +1,5 @@
 // Ajudantes de tela: elementos, avisos, folhas (com o voltar do celular) e troca de telas.
+import { t } from './i18n.js';
 
 export const $=id=>document.getElementById(id);
 export const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -89,7 +90,7 @@ export function gate(msg,{login=false,other=false,privacy=false}={}){
   $('bLogin').hidden=!login;$('bOther').hidden=!other;$('gPriv').hidden=!privacy}
 export function loading(){
   gate('');const m=$('gMsg');m.dataset.loading='1';
-  gate.h=setTimeout(()=>{if(m.dataset.loading&&!$('gate').hidden)m.textContent='Carregando…'},2000);
+  gate.h=setTimeout(()=>{if(m.dataset.loading&&!$('gate').hidden)m.textContent=t('loading')},2000);
 }
 
 // Botões de escolha (grupo .seg com data-v): um marcado ou nenhum; tocar de novo no marcado desmarca.

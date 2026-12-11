@@ -2,6 +2,7 @@
 // O Firestore não falha uma escrita sem internet (ela fica pendente) e uma leitura cai no cache. Por isso
 // essas operações conferem a conexão antes e usam transações ou leituras do servidor, com tempo-limite.
 import { toast } from './ui.js';
+import { t } from './i18n.js';
 
 const TIMEOUT = 15000;
 export class Offline extends Error {}
@@ -14,9 +15,10 @@ export function server(p){
     throw e});
 }
 
-export const offlineMsg=action=>'Sem internet. Conecte-se para '+action+'.';
+export const offlineMsg=action=>t('offline.msg',{action});
 
-// Roda fn só com internet. Sem conexão, mostra "Sem internet. Conecte-se para {action}." (ou chama onOffline)
+// Roda fn só com internet. Sem conexão, mostra "Sem internet. Conecte-se para {action}." (ou chama onOffline);
+// action já vem traduzida (chaves offline.* dos dicionários).
 // e devolve OFFLINE. Outros erros seguem para quem chamou.
 export const OFFLINE=Symbol('offline');
 export async function needsServer(action,fn,onOffline=msg=>toast(msg)){

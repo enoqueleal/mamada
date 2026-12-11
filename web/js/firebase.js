@@ -3,9 +3,11 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getAuth, connectAuthEmulator, onAuthStateChanged as _onAuth } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, waitForPendingWrites }
   from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
-import { getAnalytics, logEvent } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-analytics.js';
+import { getAnalytics, logEvent, setUserProperties } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-analytics.js';
 import { $, gate, store } from './ui.js';
 import { moveTarget } from './util.js';
+import { t, lang } from './i18n.js';
+import { units } from './units.js';
 
 export { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut }
   from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
@@ -21,7 +23,7 @@ const siteP=fetch('/site.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).c
 let cfg;
 try{
   const r=await fetch('/__/firebase/init.json');if(!r.ok)throw 0;cfg=await r.json();
-}catch(e){gate('Não consegui carregar a configuração. Abra o app com internet ao menos uma vez.');throw e}
+}catch(e){gate(t('gate.noConfig'));throw e}
 const site=await siteP;
 export const siteDomain=site.domain;   // sem ele, o endereço em que o app abriu
 export const siteLanding=site.landing; // link de "Indicar a outra família"; sem ele, o endereço do app
@@ -30,7 +32,7 @@ if(!DEV)cfg.authDomain=location.host;
 export const app=initializeApp(cfg);   // inclui o measurementId do Analytics, vindo do init.json
 let analytics=null;
 try{analytics=getAnalytics(app)}catch(e){}   // sem Analytics (ex.: bloqueador) o app segue funcionando
-export const auth=getAuth(app);auth.languageCode='pt-BR';
+export const auth=getAuth(app);auth.languageCode=lang()==='en'?'en':'pt-BR';   // telas do Google no idioma do app
 export const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 // Desenvolvimento (npm run dev): no próprio computador e com projeto de demonstração, usa os emuladores.
 if(DEV&&String(cfg.projectId).startsWith('demo-')){
@@ -40,6 +42,9 @@ if(DEV&&String(cfg.projectId).startsWith('demo-')){
 
 // Eventos de uso, sem dados pessoais (nada de nomes, e-mails, uids ou ids). Uma falha não atrapalha o app.
 export function track(name,params){try{if(analytics)logEvent(analytics,name,params)}catch(e){}}
+// Idioma e unidades do app, como propriedades de usuário (sem dados pessoais).
+export function setUserProps(){try{if(analytics)setUserProperties(analytics,{app_language:lang(),units:units()})}catch(e){}}
+setUserProps();
 
 // Endereço antigo → domínio do app, sem perder registros: espera o login ser restaurado e, com pessoa logada,
 // o envio dos registros pendentes (tudo em até 10 s). Sem internet ou se a espera falhar, fica onde está.
@@ -48,7 +53,7 @@ export async function moveIfOld(){
   const url=moveTarget({host:location.hostname,domain:siteDomain,path:location.pathname,search:location.search,
     hash:location.hash,invite:store.get('mamadas.invite',null)});
   if(!url||!navigator.onLine)return false;
-  const m=$('gMsg');delete m.dataset.loading;m.textContent='Carregando…';   // sem o aviso de 12 s durante a espera
+  const m=$('gMsg');delete m.dataset.loading;m.textContent=t('loading');   // sem o aviso de 12 s durante a espera
   let t;
   try{
     await Promise.race([

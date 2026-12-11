@@ -3,6 +3,8 @@
 import { $, buzz } from './ui.js';
 import { S, nav, isOwner } from './state.js';
 import { esc, ddmm, fmtKg, fmtCm, ageAt, GROWTH_METRICS, WHO_Z, chartMonths, growthPoints, measurePercentile, curveData, chartScale, daysBetween, isoDate } from './util.js';
+import { t, decimal } from './i18n.js';
+import { chartUnit, chartConv } from './units.js';
 
 let whoP=null,who=null,metric='weight',selId=null;
 // Carrega uma vez; se falhar (sem internet na primeira abertura), tenta de novo na próxima.
@@ -15,10 +17,10 @@ function loadWho(){
 export function resetChart(){metric='weight';selId=null}
 
 const W=340,H=244,ML=34,MR=24,MT=24,MB=36;
-const SEX={F:'meninas',M:'meninos'};
-const ownerName=()=>{for(const m of S.members.values())if(m.role==='owner')return m.name;return 'a responsável'};
+const sexText=s=>t(s==='F'?'chart.girls':'chart.boys');
+const ownerName=()=>{for(const m of S.members.values())if(m.role==='owner')return m.name;return t('chart.owner')};
 const valueText=(m,v)=>m==='weight'?fmtKg(Math.round(v*1000)):fmtCm(v);
-const num=v=>String(Math.round(v*10)/10).replace('.',',');
+const num=v=>{const r=Math.round(v*10)/10;return Number.isInteger(r)?String(r):decimal(r,1)};
 
 export function renderChart(list,loaded){
   const f=S.family;if(!f)return;
@@ -27,13 +29,12 @@ export function renderChart(list,loaded){
   $('gNoSex').hidden=!!sex;$('gWhoBody').hidden=!sex;
   if(!sex){
     const own=isOwner();
-    $('gNoSexT').textContent='As curvas da OMS são diferentes para meninas e meninos. '
-      +(own?'Informe o sexo do bebê para ver as curvas.':'Peça a '+ownerName()+' para informar o sexo do bebê em Bebê → Editar.');
+    $('gNoSexT').textContent=t('chart.noSex')+' '+(own?t('chart.noSexOwner'):t('chart.noSexMember',{owner:ownerName()}));
     $('gSexBtn').hidden=!own;return;
   }
   document.querySelectorAll('#gTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===metric)));
   if(!who){
-    $('gChart').innerHTML='<p class="meta gload">Carregando as curvas…</p>';$('gCap').textContent='';
+    $('gChart').innerHTML='<p class="meta gload">'+esc(t('chart.loading'))+'</p>';$('gCap').textContent='';
     loadWho().then(()=>nav.growthChanged&&nav.growthChanged()).catch(()=>{
       $('gWhoBody').hidden=true;$('gWhoErr').hidden=false});
     return;
@@ -45,7 +46,10 @@ function draw(list,f,sex){
   const m=GROWTH_METRICS[metric],table=who[m.table][sex],birth=f.babyBirthDate;
   const months=chartMonths(daysBetween(birth,isoDate())),maxDay=Math.min(730,Math.round(months*30.4375));
   // As medidas não passam de hoje (validação do formulário), então cabem na janela.
-  const {points:pts,later}=growthPoints(list,metric,birth),cv=curveData(table,maxDay);
+  const {points:raw,later}=growthPoints(list,metric,birth),cvRaw=curveData(table,maxDay);
+  // Na tela, a unidade escolhida (lb, in); o percentil usa os valores métricos (raw).
+  const pts=raw.map(p=>({...p,metric:p.value,value:chartConv(metric,p.value)})),cv={};
+  for(const k of Object.keys(cvRaw))cv[k]=cvRaw[k].map(([d,v])=>[d,chartConv(metric,v)]);
   const sc=chartScale(cv,pts,months);
   const x=d=>ML+d/sc.x1*(W-ML-MR),y=v=>MT+(1-(v-sc.y0)/(sc.y1-sc.y0))*(H-MT-MB);
   const path=c=>c.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('');
@@ -56,8 +60,8 @@ function draw(list,f,sex){
     +'<text class="ty" x="'+(ML-5)+'" y="'+(y(v)+4).toFixed(1)+'">'+num(v)+'</text>';
   for(const t of sc.xTicks)s+='<line class="gl" x1="'+x(t.day).toFixed(1)+'" x2="'+x(t.day).toFixed(1)+'" y1="'+MT+'" y2="'+(H-MB)+'"/>'
     +'<text class="tx" x="'+x(t.day).toFixed(1)+'" y="'+(H-MB+15)+'">'+t.month+'</text>';
-  s+='<text class="tu" x="'+(ML-5)+'" y="'+(MT-12)+'">'+m.unit+'</text>';
-  s+='<text class="tt" x="'+((ML+W-MR)/2)+'" y="'+(H-4)+'">Idade (meses)</text>';
+  s+='<text class="tu" x="'+(ML-5)+'" y="'+(MT-12)+'">'+chartUnit(metric)+'</text>';
+  s+='<text class="tt" x="'+((ML+W-MR)/2)+'" y="'+(H-4)+'">'+esc(t('chart.age'))+'</text>';
   // faixa P15–P85 e curvas
   s+='<path class="band" d="'+path(cv[15])+path(cv[85].slice().reverse()).replace(/^M/,'L')+'Z"/>';
   // Números dos percentis no fim das curvas, afastados uns dos outros pelo menos 10 unidades.
@@ -74,21 +78,19 @@ function draw(list,f,sex){
   $('gChart').innerHTML=s;
   $('gChart').dataset.pts=JSON.stringify(pts.map(p=>[p.id,x(p.day)]));
   caption(pts,table,birth);
-  $('gWhoNote').textContent='Curvas da OMS (2006) para '+SEX[sex]+'. Para bebês prematuros, o pediatra usa a idade corrigida. '
-    +'O gráfico ajuda a acompanhar, mas não substitui a consulta.'+(later?' As curvas vão até os 2 anos.':'');
+  $('gWhoNote').textContent=t('chart.note',{sex:sexText(sex)})+(later?' '+t('chart.upTo2'):'');
 }
 
 function caption(pts,table,birth){
   const p=pts.find(q=>q.id===selId);
-  if(!p){$('gCap').textContent='Nenhuma medida de '+GROWTH_METRICS[metric].label+' ainda.';return}
+  if(!p){$('gCap').textContent=t('chart.none.'+metric);return}
   $('gCap').textContent=ddmm(new Date(+p.date.slice(0,4),+p.date.slice(5,7)-1,+p.date.slice(8,10)))+' · '+ageAt(birth,p.date)
-    +' · '+valueText(metric,p.value)+' · '+measurePercentile(table,p.day,p.value).text.replace(/ (\d+)$/,'\u00a0$1');
+    +' · '+valueText(metric,p.metric)+' · '+measurePercentile(table,p.day,p.metric).text.replace(/ (\d+)$/,'\u00a0$1').replace(/^(\d+\w*) /,'$1\u00a0');
 }
 function ariaLabel(f,sex,pts,table){
-  const lbl=GROWTH_METRICS[metric].label,n=pts.length;
-  const last=n?', a última no '+measurePercentile(table,pts[n-1].day,pts[n-1].value).text:'';
-  return lbl.charAt(0).toUpperCase()+lbl.slice(1)+' de '+f.babyName+' nas curvas da OMS para '+SEX[sex]+', '
-    +(n?n+(n>1?' medidas':' medida'):'nenhuma medida')+last;
+  const n=pts.length;
+  const last=n?t('chart.aria.last',{pct:measurePercentile(table,pts[n-1].day,pts[n-1].metric).text}):'';
+  return t('chart.aria.'+metric,{baby:f.babyName,sex:sexText(sex)})+', '+t('chart.aria.count',{n})+last;
 }
 
 // Toque no gráfico: a medida mais próxima na horizontal, a até 24 px de tela.

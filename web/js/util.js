@@ -1,17 +1,26 @@
 // Funções puras: sem SDK, sem document e sem localStorage. Roda no navegador e no Node (testes unitários).
+// Textos e formatos no idioma atual (i18n.js) e medidas na unidade atual (units.js).
+import { t, lang, locale, decimal, ordinal } from './i18n.js';
+import { fmtWeight, fmtLen, fmtWeightDelta, fmtPerDay, parseNum, parseLen, isUS, G_PER_OZ, ML_PER_OZ } from './units.js';
+export { parseNum } from './units.js';
 
-export const SIDES={E:'Esquerdo',D:'Direito',A:'Os dois',M:'Mamadeira'};
+// Nome do tipo da mamada (E, D, A, M) e a letra do lado (E/D em português, L/R em inglês).
+export const sideName=s=>s==='E'||s==='D'||s==='A'||s==='M'?t('side.'+s):'';
+export const sideLetter=s=>t('side.letter.'+s);
 
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const pad=n=>String(n).padStart(2,'0');
-export const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
-export const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m<60?m+' min':Math.floor(m/60)+'h'+pad(m%60)};
+export const hm=x=>{const d=new Date(x);return lang()==='en'?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):pad(d.getHours())+':'+pad(d.getMinutes())};
+// Horário de 24 horas (CSV).
+export const hm24=x=>{const d=new Date(x);return pad(d.getHours())+':'+pad(d.getMinutes())};
+export const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m<60?t('dur.min',{n:m}):t('dur.hm',{h:Math.floor(m/60),m:pad(m%60)})};
 export const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h'+pad(m):m+':'+pad(s%60)};
 export const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 export const localInput=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
-export const dayName=(t,today=Date.now())=>{const y=new Date(today);y.setDate(y.getDate()-1);
-  if(dayKey(t)===dayKey(today))return 'Hoje';if(dayKey(t)===dayKey(y))return 'Ontem';
-  return new Date(t).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'})};
+const isYesterday=(x,today)=>{const y=new Date(today);y.setDate(y.getDate()-1);return dayKey(x)===dayKey(y)};
+export const dayName=(x,today=Date.now())=>{
+  if(dayKey(x)===dayKey(today))return t('day.today');if(isYesterday(x,today))return t('day.yesterday');
+  return new Date(x).toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'short'})};
 
 // last: lado em que a mamada terminou (E|D). Importa quando houve troca (side 'A').
 // byUid: uid de quem registrou (o nome em `by` fica no registro para o histórico não depender dos membros).
@@ -19,7 +28,8 @@ export const dayName=(t,today=Date.now())=>{const y=new Date(today);y.setDate(y.
 export const feedData=o=>({start:o.start,end:o.end??null,side:o.side,ml:o.ml??null,note:String(o.note||'').slice(0,300),by:String(o.by||'').slice(0,40),
   byUid:o.byUid,switched:o.switched===true,last:o.last==='E'||o.last==='D'?o.last:null,
   burped:o.burped===true||o.burped===false?o.burped:null,milk:o.side==='M'&&MILK[o.milk]?o.milk:null});
-export const MILK={breast:'leite materno',formula:'fórmula'};
+export const MILK={breast:true,formula:true};
+export const milkName=k=>MILK[k]?t('milk.'+k):'';
 // Leite sugerido para uma mamadeira nova: o da mamadeira mais recente que tenha o tipo informado.
 export const suggestedMilk=feeds=>{const f=feeds.find(x=>x.side==='M'&&MILK[x.milk]);return f?f.milk:null};
 // Números de um dia (day: qualquer horário dentro dele): mamadas que começaram no dia, tempo no peito,
@@ -43,14 +53,18 @@ export function dayRange(list,key){
   return {from,count:n};
 }
 // "Mamadas de ontem", "Mamadas de quinta, 3 de dez."
-export function dayListTitle(t,today=Date.now()){const s=dayTitle(t,today);return 'Mamadas de '+s.charAt(0).toLowerCase()+s.slice(1)}
-export function dayTitle(t,today=Date.now()){
-  const n=dayName(t,today);if(n==='Hoje'||n==='Ontem')return n;
-  const d=new Date(t),w=d.toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','');
+export function dayListTitle(x,today=Date.now()){
+  if(isYesterday(x,today))return t('hist.yesterday');
+  const s=dayTitle(x,today);return t('hist.day',{day:lang()==='en'?s:s.charAt(0).toLowerCase()+s.slice(1)})}
+export function dayTitle(x,today=Date.now()){
+  if(dayKey(x)===dayKey(today))return t('day.today');if(isYesterday(x,today))return t('day.yesterday');
+  const d=new Date(x);
+  if(lang()==='en')return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  const w=d.toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','');
   return w[0].toUpperCase()+w.slice(1)+', '+d.toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
 }
-export const dayShort=(t,today=Date.now())=>dayKey(t)===dayKey(today)?'hoje':new Date(t).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
-export const burpText=b=>b===true?'arrotou':b===false?'não arrotou':'';
+export const dayShort=(x,today=Date.now())=>dayKey(x)===dayKey(today)?t('day.todayShort'):new Date(x).toLocaleDateString(locale(),{weekday:'short'}).replace('.','');
+export const burpText=b=>b===true?t('burp.yes'):b===false?t('burp.no'):'';
 // ID fixo pelo início do cronômetro: se os dois celulares encerrarem, gravam o mesmo registro (sem duplicar).
 export const timerId=start=>'t'+start;
 
@@ -62,13 +76,17 @@ export function lastSide(feeds){const f=feeds.find(x=>x.side!=='M');if(!f)return
 export function nextSide(feeds){const f=feeds.find(x=>x.side!=='M');if(!f)return null;
   if(f.side==='E')return 'D';if(f.side==='D')return 'E';return f.last||null}
 
-// CSV: linhas (cabeçalho incluído) e o texto final, com BOM para o Excel abrir em UTF-8.
-const csvMilk={breast:'materno',formula:'fórmula'};
-export const csvRows=all=>[['data','inicio','fim','duracao_min','tipo','ml','leite','arrotou','quem','observacao']].concat(all.map(f=>[
-  new Date(f.start).toLocaleDateString('pt-BR'),hm(f.start),f.end?hm(f.end):'',f.end&&f.side!=='M'?Math.round((f.end-f.start)/60000):'',SIDES[f.side]||'',f.ml||'',
-  f.side==='M'&&csvMilk[f.milk]||'',f.burped===true?'sim':f.burped===false?'não':'',f.by||'',f.note||'']));
+// CSV no idioma e nas unidades do app: linhas (cabeçalho incluído) e o texto final, com BOM para o Excel abrir em UTF-8.
+// Português: separado por ponto e vírgula, datas DD/MM/AAAA. Inglês: vírgula e AAAA-MM-DD. Horários sempre de 24 horas.
+const csvDate=x=>{const d=new Date(x);return lang()==='en'?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()):pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()};
+const csvAmount=ml=>ml?(isUS()?decimal(Math.round(ml/ML_PER_OZ*10)/10,1):ml):'';
+export const csvRows=all=>[[t('csv.date'),t('csv.start'),t('csv.end'),t('csv.duration'),t('csv.type'),isUS()?'oz':'ml',t('csv.milk'),t('csv.burped'),t('csv.by'),t('csv.note')]].concat(all.map(f=>[
+  csvDate(f.start),hm24(f.start),f.end?hm24(f.end):'',f.end&&f.side!=='M'?Math.round((f.end-f.start)/60000):'',sideName(f.side),csvAmount(f.ml),
+  f.side==='M'&&MILK[f.milk]?t('csv.milk.'+f.milk):'',f.burped===true?t('csv.yes'):f.burped===false?t('csv.no'):'',f.by||'',f.note||'']));
 const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-export const csvText=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
+export const csvSep=()=>lang()==='en'?',':';';
+export const csvText=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(csvSep())).join('\r\n');
+export const csvName=day=>t('csv.file',{day});
 
 // Tamanho dos lotes de exclusão do diário. Um lote cheio precisa passar nas regras
 // (limite de consultas por escrita): tests/rules/lote.test.mjs confere com este valor.
@@ -81,12 +99,16 @@ export const INVITE_TTL = 7 * DAY_MS;
 
 // Data de calendário no formato AAAA-MM-DD (horário do aparelho).
 export const isoDate = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) };
-export const ddmm = t => { const d = new Date(t); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) };
+// Data curta: 05/12 em português, Dec 5 em inglês.
+export const ddmm = x => { const d = new Date(x); return lang() === 'en' ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) };
 export const isIsoDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
 // Primeiro nome da conta Google, para o nome nos registros (1 a 40 caracteres).
 export const firstName = (displayName, email) => (String(displayName || email || '').trim().split(/[ @]/)[0] || 'Eu').slice(0, 40);
-export const brDate = iso => isIsoDate(iso) ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
-export const sexLabel = s => s === 'F' ? 'Menina' : s === 'M' ? 'Menino' : 'Não informado';
+// Data completa: 05/12/2026 em português, Dec 5, 2026 em inglês.
+export const brDate = iso => !isIsoDate(iso) ? '' : lang() === 'en'
+  ? new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  : iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
+export const sexLabel = s => s === 'F' ? t('sex.F') : s === 'M' ? t('sex.M') : t('sex.none');
 export const initial = name => (String(name || '').trim()[0] || '?').toUpperCase();
 // ?acao= dos atalhos do ícone: 'registrar' ou 'mamadeira'; qualquer outro valor é ignorado.
 export const appAction = v => v === 'registrar' || v === 'mamadeira' ? v : null;
@@ -97,46 +119,53 @@ export const sameName = (a, b) => String(a ?? '').trim().toLowerCase() === Strin
 // do mês quando ele não tem esse dia); semanas, a cada 7 dias completos.
 export function babyAge(birth, today = new Date()) {
   const [by, bm, bd] = birth.split('-').map(Number);
-  const t = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  const days = Math.round((t - Date.UTC(by, bm - 1, bd)) / DAY_MS);
-  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
-  const andDays = d => d ? ' e ' + plural(d, 'dia', 'dias') : '';
-  if (days <= 0) return 'Nasceu hoje';
-  if (days < 7) return plural(days, 'dia', 'dias');
+  const tt = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.round((tt - Date.UTC(by, bm - 1, bd)) / DAY_MS);
+  const u = (k, n) => t('age.' + k, { n });
+  const and = (a, b) => b ? t('age.and', { a, b }) : a;
+  if (days <= 0) return t('age.bornToday');
+  if (days < 7) return u('days', days);
   const anniv = k => { const y = by + Math.floor((bm - 1 + k) / 12), m = (bm - 1 + k) % 12;
     return Date.UTC(y, m, Math.min(bd, new Date(Date.UTC(y, m + 1, 0)).getUTCDate())) };
-  let months = 0; while (anniv(months + 1) <= t) months++;
-  if (months < 3) return plural(Math.floor(days / 7), 'semana', 'semanas') + andDays(days % 7);
-  if (months < 12) return months + ' meses' + andDays(Math.round((t - anniv(months)) / DAY_MS));
+  let months = 0; while (anniv(months + 1) <= tt) months++;
+  if (months < 3) return and(u('weeks', Math.floor(days / 7)), days % 7 ? u('days', days % 7) : '');
+  const rest = Math.round((tt - anniv(months)) / DAY_MS);
+  if (months < 12) return and(u('months', months), rest ? u('days', rest) : '');
   const y = Math.floor(months / 12), m = months % 12;
-  return plural(y, 'ano', 'anos') + (m ? ' e ' + plural(m, 'mês', 'meses') : '');
+  return and(u('years', y), m ? u('months', m) : '');
 }
 
 /* ---------- crescimento ---------- */
 
-// Número digitado com vírgula ou ponto: null se vazio, NaN se inválido.
-export const parseNum = s => { const t = String(s ?? '').trim().replace(',', '.'); return t === '' ? null : /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN };
-const dec = (n, d) => n.toFixed(d).replace('.', ',');
-export const fmtKg = g => dec(g / 1000, 3) + ' kg';
-export const fmtCm = c => dec(c, 1) + ' cm';
-export const fmtDelta = g => (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g) + ' g';
+// Medidas na unidade da tela (units.js).
+export const fmtKg = fmtWeight;
+export const fmtCm = fmtLen;
+export const fmtDelta = fmtWeightDelta;
 // Dias entre duas datas AAAA-MM-DD (b − a), sem fuso.
 export const daysBetween = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / DAY_MS);
 // Idade do bebê na data da medida, pela regra do cabeçalho; "Nascimento" no próprio dia.
-export const ageAt = (birth, date) => date === birth ? 'Nascimento' : babyAge(birth, new Date(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)));
+export const ageAt = (birth, date) => date === birth ? t('age.birth') : babyAge(birth, new Date(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)));
 
 // Campos do formulário → { error } ou { data } com date, weightG, lengthCm, headCm.
-export function growthInput({ date, kg, length, head }, { birth, today = new Date() } = {}) {
-  const w = parseNum(kg), l = parseNum(length), h = parseNum(head);
-  if (w === null && l === null && h === null) return { error: 'Informe pelo menos uma medida' };
-  if (w !== null && !(w >= 0.5 && w <= 30)) return { error: 'O peso deve ficar entre 0,5 e 30 kg (ex.: 4,82)' };
-  if (l !== null && !(l >= 25 && l <= 120)) return { error: 'O comprimento deve ficar entre 25 e 120 cm' };
-  if (h !== null && !(h >= 20 && h <= 60)) return { error: 'O perímetro da cabeça deve ficar entre 20 e 60 cm' };
-  if (!isIsoDate(date)) return { error: 'Informe a data' };
-  if (date > isoDate(today)) return { error: 'A data não pode estar no futuro' };
-  if (birth && date < birth) return { error: 'A data não pode ser antes do nascimento' };
-  const cm = v => v === null ? null : Math.round(v * 10) / 10;
-  return { data: { date, weightG: w === null ? null : Math.round(w * 1000), lengthCm: cm(l), headCm: cm(h) } };
+// Métrico: kg, cm. Americano: lb e oz, in. Os limites são os das regras do Firestore, conferidos depois da conversão.
+export function growthInput({ date, kg, lb, oz, length, head }, { birth, today = new Date() } = {}) {
+  const us = isUS(), sys = us ? 'us' : 'metric';
+  let g;
+  if (us) {
+    const L = parseNum(lb), O = parseNum(oz);
+    if (O !== null && !(O >= 0 && O < 16)) return { error: t('growth.err.oz') };
+    if (Number.isNaN(L)) return { error: t('growth.err.weight.us') };
+    g = L === null && O === null ? null : Math.round(((L || 0) * 16 + (O || 0)) * G_PER_OZ);
+  } else { const w = parseNum(kg); g = w === null ? null : Number.isNaN(w) ? NaN : Math.round(w * 1000) }
+  const l = parseLen(length), h = parseLen(head);
+  if (g === null && l === null && h === null) return { error: t('growth.err.none') };
+  if (g !== null && !(g >= 500 && g <= 30000)) return { error: t('growth.err.weight.' + sys) };
+  if (l !== null && !(l >= 25 && l <= 120)) return { error: t('growth.err.length.' + sys) };
+  if (h !== null && !(h >= 20 && h <= 60)) return { error: t('growth.err.head.' + sys) };
+  if (!isIsoDate(date)) return { error: t('growth.err.date') };
+  if (date > isoDate(today)) return { error: t('growth.err.future') };
+  if (birth && date < birth) return { error: t('growth.err.beforeBirth') };
+  return { data: { date, weightG: g, lengthCm: l, headCm: h } };
 }
 export const growthData = o => ({ date: o.date, weightG: o.weightG ?? null, lengthCm: o.lengthCm ?? null, headCm: o.headCm ?? null,
   note: String(o.note || '').slice(0, 300), by: String(o.by || '').slice(0, 40), byUid: o.byUid, createdAt: o.createdAt });
@@ -154,18 +183,18 @@ export function growthSummary(sorted) {
   let gain = '';
   if (ws[1]) {
     const d = ws[0].weightG - ws[1].weightG, days = daysBetween(ws[1].date, ws[0].date);
-    gain = fmtDelta(d) + (days > 0 ? ' em ' + days + (days === 1 ? ' dia' : ' dias') + ' · ' + (d < 0 ? '−' : '') + Math.abs(Math.round(d / days)) + ' g/dia' : ' no mesmo dia');
+    gain = days > 0 ? t('growth.gain', { delta: fmtDelta(d), days: t('growth.days', { n: days }), perDay: fmtPerDay(d / days) }) : t('growth.sameDay', { delta: fmtDelta(d) });
   }
   return { weight: ws[0] || null, gain, length: last('lengthCm'), head: last('headCm') };
 }
 
 // Erros do formulário do bebê, na ordem da spec (o primeiro é mostrado). withName: o campo "Seu nome" existe.
 export function babyError({babyName,birth,name},{withName=false,today=new Date()}={}){
-  if(!String(babyName||'').trim())return 'Informe o nome do bebê';
-  if(!birth)return 'Informe a data de nascimento';
-  if(!isIsoDate(birth))return 'Informe a data de nascimento';
-  if(birth>isoDate(today))return 'A data de nascimento não pode estar no futuro';
-  if(withName&&!String(name||'').trim())return 'Informe o seu nome';
+  if(!String(babyName||'').trim())return t('baby.err.name');
+  if(!birth)return t('baby.err.birth');
+  if(!isIsoDate(birth))return t('baby.err.birth');
+  if(birth>isoDate(today))return t('baby.err.future');
+  if(withName&&!String(name||'').trim())return t('baby.err.yourName');
   return '';
 }
 
@@ -202,17 +231,17 @@ export function surveyDue(s, { today, enabled = true }) {
 }
 
 export const FEEDBACK_MAX = 1000;
-export const FEEDBACK_KINDS = { praise: 'Elogio', problem: 'Problema', idea: 'Ideia', other: 'Outro' };
+export const FEEDBACK_KINDS = { praise: true, problem: true, idea: true, other: true };
 // Valida e monta a opinião (sem createdAt, gravado com o horário do servidor). Devolve { error } ou { data }.
 export function feedbackInput({ source, score = null, category = null, message = '', withEmail = false },
   { uid, email = null, appVersion = '', installed = false }) {
   const sc = score == null || score === '' ? null : Number(score);
   const msg = String(message ?? '').trim().slice(0, FEEDBACK_MAX);
-  if (sc !== null && !(Number.isInteger(sc) && sc >= 1 && sc <= 5)) return { error: 'Escolha uma nota' };
-  if (source === 'survey') { if (sc === null) return { error: 'Escolha uma nota' } }
+  if (sc !== null && !(Number.isInteger(sc) && sc >= 1 && sc <= 5)) return { error: t('fb.err.score') };
+  if (source === 'survey') { if (sc === null) return { error: t('fb.err.score') } }
   else if (source === 'menu') {
-    if (!FEEDBACK_KINDS[category]) return { error: 'Escolha o tipo da mensagem' };
-    if (msg.replace(/\s/g, '').length < 3) return { error: 'Escreva sua mensagem' };
+    if (!FEEDBACK_KINDS[category]) return { error: t('fb.err.kind') };
+    if (msg.replace(/\s/g, '').length < 3) return { error: t('fb.err.message') };
   } else return { error: 'Origem inválida' };
   return { data: { uid, source, score: sc, category: source === 'menu' ? category : null, message: msg,
     email: withEmail && email ? email : null, appVersion: String(appVersion || '').slice(0, 30), installed: !!installed } };
@@ -225,9 +254,9 @@ export const shareUrl = ({ landing = null, domain = null, origin }) => landing |
 export const WHO_Z = { 3: -1.880794, 15: -1.036433, 50: 0, 85: 1.036433, 97: 1.880794 };
 export const MONTH_DAYS = 30.4375, WHO_DAYS = 730;
 export const GROWTH_METRICS = {
-  weight: { key: 'weightG', table: 'wfa', unit: 'kg', label: 'peso', value: g => g / 1000 },
-  length: { key: 'lengthCm', table: 'lhfa', unit: 'cm', label: 'comprimento', value: c => c },
-  head: { key: 'headCm', table: 'hcfa', unit: 'cm', label: 'perímetro da cabeça', value: c => c },
+  weight: { key: 'weightG', table: 'wfa', unit: 'kg', value: g => g / 1000 },
+  length: { key: 'lengthCm', table: 'lhfa', unit: 'cm', value: c => c },
+  head: { key: 'headCm', table: 'hcfa', unit: 'cm', value: c => c },
 };
 export const lmsValue = ([L, M, S], z) => L === 0 ? M * Math.exp(S * z) : M * Math.pow(1 + L * S * z, 1 / L);
 export const lmsZ = ([L, M, S], x) => L === 0 ? Math.log(x / M) / S : (Math.pow(x / M, L) - 1) / (L * S);
@@ -239,9 +268,9 @@ export function normCdf(z) {
 }
 export const percentileOf = z => normCdf(z) * 100;
 export function percentileText(p) {
-  if (p < 1) return 'abaixo do percentil 1';
-  if (p > 99) return 'acima do percentil 99';
-  return 'percentil ' + Math.min(99, Math.max(1, Math.round(p)));
+  if (p < 1) return t('pct.below');
+  if (p > 99) return t('pct.above');
+  return t('pct.n', { n: ordinal(Math.min(99, Math.max(1, Math.round(p)))) });
 }
 // Meses no eixo: meses completos hoje + 1, de 3 a 24.
 export const chartMonths = ageDays => Math.min(24, Math.max(3, Math.floor(Math.max(0, ageDays) / MONTH_DAYS) + 1));
@@ -285,7 +314,9 @@ export function chartScale(curves, points, months) {
 
 /* ---------- novidades da versão ---------- */
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-export const longDate = iso => +iso.slice(8, 10) + ' de ' + MONTHS[+iso.slice(5, 7) - 1] + ' de ' + iso.slice(0, 4);
+export const longDate = iso => lang() === 'en'
+  ? new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  : +iso.slice(8, 10) + ' de ' + MONTHS[+iso.slice(5, 7) - 1] + ' de ' + iso.slice(0, 4);
 export const versionNumber = v => { const m = /^mamadas-v2-(\d+)$/.exec(String(v)); return m ? +m[1] : NaN };
 // O que mostrar depois de atualizar: as versões mais novas que a vista, sem as minor, no máximo 3.
 // Sem versão vista (primeira vez no aparelho): nada. Versão vista fora da lista: as 3 mais novas sem minor.

@@ -4,23 +4,24 @@ import { auth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWi
 import { $, store, gate, loading, standalone } from './ui.js';
 import { S, nav, refs } from './state.js';
 import { firstName } from './util.js';
+import { t } from './i18n.js';
 import { pendingInvite } from './invites.js';
 
-const TXT_IN='Registre as mamadas e o crescimento do seu bebê e acompanhe junto com quem cuida dele.';
-const TXT_INVITE='Você recebeu um convite para acompanhar um bebê no Baby Evolution. Entre com o Google para aceitar.';
-const TXT_MOVED='O Baby Evolution mudou de endereço. Entre de novo com o Google para continuar.';
-const TXT_REINSTALL=' Depois, instale de novo pelo menu ☰ → Instalar o app.';
-const NO_NET_FIRST='Sem internet. Conecte-se para abrir o diário pela primeira vez neste aparelho.';
+const TXT_IN=()=>t('gate.in');
+const TXT_INVITE=()=>t('gate.invite');
+const TXT_MOVED=()=>t('gate.moved');
+const TXT_REINSTALL=()=>' '+t('gate.reinstall');
+const NO_NET_FIRST=()=>t('gate.noNetFirst');
 const BABY_KEY='mamadas.baby';   // nome do bebê da última leitura, para o aviso de perda de acesso
 
 export const logout=()=>signOut(auth);
 export const rememberBaby=(f,name)=>store.set(BABY_KEY,{f,name});
 
 function loginError(e){const c=e&&e.code||'';
-  if(c==='auth/unauthorized-domain')return 'Este endereço não está autorizado no Firebase Authentication.';
-  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return 'Login cancelado.';
-  if(c==='auth/network-request-failed')return 'Sem internet para entrar. Tente de novo quando conectar.';
-  return 'Não foi possível entrar ('+c+').'}
+  if(c==='auth/unauthorized-domain')return t('login.err.domain');
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return t('login.err.canceled');
+  if(c==='auth/network-request-failed')return t('login.err.network');
+  return t('login.err.other',{code:c})}
 // ?mudou=1: chegada pelo endereço antigo. Tira do endereço e lembra só nesta abertura, até o login.
 let moved=false;
 export function captureMoved(){
@@ -28,11 +29,11 @@ export function captureMoved(){
   moved=true;p.delete('mudou');const q=p.toString();
   history.replaceState(history.state,'',location.pathname+(q?'?'+q:'')+location.hash);
 }
-const movedText=()=>TXT_MOVED+(matchMedia('(pointer: coarse)').matches?TXT_REINSTALL:'');
-const gateIn=msg=>gate(msg||(pendingInvite()?TXT_INVITE:moved?movedText():TXT_IN),{login:true,privacy:true});
+const movedText=()=>TXT_MOVED()+(matchMedia('(pointer: coarse)').matches?TXT_REINSTALL():'');
+const gateIn=msg=>gate(msg||(pendingInvite()?TXT_INVITE():moved?movedText():TXT_IN()),{login:true,privacy:true});
 async function login(){
   const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
-  gate('Abrindo o Google…');
+  gate(t('login.opening'));
   // Redirecionamento no app instalado (e nos emuladores, em desenvolvimento); popup no navegador.
   try{if(standalone()||auth.emulatorConfig)await signInWithRedirect(auth,p);else await signInWithPopup(auth,p)}
   catch(e){if(e&&e.code==='auth/popup-blocked'){await signInWithRedirect(auth,p);return}gateIn(loginError(e))}
@@ -65,7 +66,7 @@ export async function loadFamily(f){
 export async function route({skipInvite=false}={}){
   const u=S.user;loading();
   let snap;
-  try{snap=await getDoc(refs.user())}catch(e){console.warn('[mamadas] ler usuário:',e&&e.code,e&&e.message);if(S.user===u)gate(NO_NET_FIRST,{other:true});return}
+  try{snap=await getDoc(refs.user())}catch(e){console.warn('[mamadas] ler usuário:',e&&e.code,e&&e.message);if(S.user===u)gate(NO_NET_FIRST(),{other:true});return}
   if(S.user!==u)return;
   if(snap.exists())S.profile=snap.data();
   else{S.profile={name:firstName(u.displayName,u.email),familyId:null,createdAt:Date.now()};setDoc(refs.user(),S.profile).catch(()=>{})}
@@ -76,7 +77,7 @@ export async function route({skipInvite=false}={}){
     const r=await loadFamily(f);
     if(S.user!==u)return;
     if(r==='ok'){nav.openDiary();return}
-    if(r==='offline'){gate(NO_NET_FIRST,{other:true});return}
+    if(r==='offline'){gate(NO_NET_FIRST(),{other:true});return}
     lostAccess(f);return;
   }
   nav.welcome();
@@ -88,5 +89,5 @@ export function lostAccess(f){
   const b=store.get(BABY_KEY,null),name=b&&b.f===f?b.name:'';
   nav.closeDiary();
   if(S.profile&&S.profile.familyId===f){S.profile.familyId=null;updateDoc(refs.user(),{familyId:null}).catch(e=>console.warn('[mamadas] zerar familyId:',e&&e.code,e&&e.message))}
-  nav.welcome(name?'Você não faz mais parte do diário de '+name+'.':'');
+  nav.welcome(name?t('lost',{baby:name}):'');
 }

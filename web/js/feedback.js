@@ -3,6 +3,7 @@
 import { db, doc, collection, setDoc, serverTimestamp, track, siteDomain, siteLanding } from './firebase.js';
 import { $, store, toast, show, hide, standalone, buzz } from './ui.js';
 import { S } from './state.js';
+import { t } from './i18n.js';
 import { isoDate, surveyState, surveyCount, surveyAnswered, surveyDismissed, surveyDue, feedbackInput, shareUrl, FEEDBACK_MAX } from './util.js';
 
 export const ASK_SURVEY='mamadas.askSurvey';   // ligado por padrão; Ajustes desliga neste aparelho
@@ -46,18 +47,18 @@ const kind=()=>{const b=$('fbKind').querySelector('button[aria-pressed="true"]')
 const setKind=v=>$('fbKind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
 
 function labels(){
-  if(mode==='survey'){const s=score();$('fbMsgL').textContent=s&&s>=4?'Que bom! O que mais ajuda no seu dia?':'O que podemos melhorar?';$('fbHelp').textContent='Opcional'}
-  else{$('fbMsgL').textContent='Sua mensagem';$('fbHelp').textContent=kind()==='problem'?'Conte o que aconteceu e o que você esperava':''}
+  if(mode==='survey'){const s=score();$('fbMsgL').textContent=t(s&&s>=4?'fb.msg.good':'fb.msg.improve');$('fbHelp').textContent=t('fb.optional')}
+  else{$('fbMsgL').textContent=t('fb.msg.yours');$('fbHelp').textContent=kind()==='problem'?t('fb.help.problem'):''}
 }
 function count(){const n=$('fbMsg').value.length;$('fbCount').textContent=n>=900?n+'/'+FEEDBACK_MAX:''}
 
 export function openFeedback(m='menu',s=null){
   mode=m;done=false;
-  $('fbTitle').textContent=m==='survey'?'Sua opinião':'Enviar opinião';
+  $('fbTitle').textContent=t(m==='survey'?'fb.title.survey':'fb.title.menu');
   $('fbKindW').hidden=m==='survey';setKind(null);setScore(s);
-  $('fbScoreL').textContent=m==='survey'?'Sua nota':'Nota (opcional)';
+  $('fbScoreL').textContent=t(m==='survey'?'fb.score':'fb.scoreOptional');
   $('fbMsg').value='';$('fbMail').checked=false;$('fbErr').textContent='';
-  $('fbMailL').textContent='Pode me responder por e-mail ('+(S.user&&S.user.email||'')+')';
+  $('fbMailL').textContent=t('fb.mail',{email:S.user&&S.user.email||''});
   $('fbSkip').hidden=m!=='survey';
   $('fbForm').hidden=false;$('fbThanks').hidden=true;
   labels();count();
@@ -73,19 +74,19 @@ function send({skip=false}={}){
     {uid:S.user.uid,email:S.user.email,appVersion:appVersion||'dev',installed:standalone()});
   if(r.error){$('fbErr').textContent=r.error;return false}
   setDoc(doc(collection(db,'feedback')),{...r.data,createdAt:serverTimestamp()})
-    .catch(e=>toast(e&&e.code==='permission-denied'?'Sem permissão para enviar':'Não foi possível enviar'));
+    .catch(e=>toast(t(e&&e.code==='permission-denied'?'fb.denied':'fb.err')));
   done=true;lastSent=Date.now();
   putState(surveyAnswered(store.get(key(),null),isoDate()));
   track('feedback_sent',r.data.score?{source:mode,score:r.data.score}:{source:mode});
   return r.data;
 }
-function skip(){if(done)return;if(send({skip:true})){hide($('fbDlg'));toast('Obrigado pela nota!')}}
+function skip(){if(done)return;if(send({skip:true})){hide($('fbDlg'));toast(t('fb.thanksScore'))}}
 
 async function share(){
   const url=shareUrl({landing:siteLanding,domain:siteDomain,origin:location.origin});
-  const data={title:'Baby Evolution',text:'Uso este app para registrar as mamadas do bebê. É gratuito:',url};
+  const data={title:'Baby Evolution',text:t('fb.shareText'),url};
   if(navigator.share){try{await navigator.share(data)}catch(e){}return}
-  try{await navigator.clipboard.writeText(url);toast('Link copiado')}catch(e){toast(url)}
+  try{await navigator.clipboard.writeText(url);toast(t('linkCopied'))}catch(e){toast(url)}
 }
 
 export function initFeedback(){

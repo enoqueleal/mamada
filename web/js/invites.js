@@ -4,6 +4,7 @@ import { $, store, toast, show, screen } from './ui.js';
 import { S, nav, refs, isOwner } from './state.js';
 import { needsServer, server, OFFLINE } from './online.js';
 import { esc, ddmm, INVITE_TTL } from './util.js';
+import { t } from './i18n.js';
 
 const KEY='mamadas.invite';
 export const pendingInvite=()=>store.get(KEY,null);
@@ -34,32 +35,32 @@ async function otherDiary(f){
 }
 
 export async function showInvite(code){
-  current=null;inviteMsg('Convite','Carregando o convite…');
+  current=null;inviteMsg(t('inv.title'),t('inv.loading'));
   let snap;
   try{
-    snap=await needsServer('ver o convite',()=>server(getDocFromServer(refs.invite(code))),msg=>inviteMsg('Convite',msg));
+    snap=await needsServer(t('offline.seeInvite'),()=>server(getDocFromServer(refs.invite(code))),msg=>inviteMsg(t('inv.title'),msg));
     if(snap===OFFLINE)return;   // o código continua guardado para a próxima abertura
   }catch(e){snap=null}
-  if(!snap||!snap.exists()){inviteMsg('Convite','Este convite não existe ou foi cancelado.');return}
-  const inv=snap.data(),baby=inv.babyName,title='Convite para o diário de '+baby;
+  if(!snap||!snap.exists()){inviteMsg(t('inv.title'),t('inv.missing'));return}
+  const inv=snap.data(),baby=inv.babyName,title=t('inv.for',{baby});
   const f=S.profile.familyId;
   if(f===inv.familyId&&await nav.loadFamily(f)==='ok'){
-    dropInvite();nav.openDiary();toast('Você já participa deste diário');return}
-  if(inv.usedBy){inviteMsg(title,'Este convite já foi usado.');return}
-  if(inv.expiresAt<=Date.now()){inviteMsg(title,'Este convite expirou. Peça um novo para quem convidou você.');return}
+    dropInvite();nav.openDiary();toast(t('inv.already'));return}
+  if(inv.usedBy){inviteMsg(title,t('inv.used'));return}
+  if(inv.expiresAt<=Date.now()){inviteMsg(title,t('inv.expired'));return}
   const other=f&&f!==inv.familyId?await otherDiary(f):null;
   if(other){inviteMsg(title,other.owner
-    ?'Você é responsável pelo diário de '+other.name+'. Para aceitar este convite, exclua esse diário no menu ☰ → Bebê → Editar.'
-    :'Você já participa do diário de '+other.name+'. Para aceitar este convite, saia dele no menu ☰ → Pessoas do diário.');return}
+    ?t('inv.otherOwner',{baby:other.name})
+    :t('inv.otherMember',{baby:other.name}));return}
   current={code,inv};
-  inviteMsg(title,inv.createdByName+' convidou você para acompanhar as mamadas de '+baby+'.',true);
+  inviteMsg(title,t('inv.invited',{name:inv.createdByName,baby}),true);
 }
 
 async function accept(){
   if(!current)return;
   const {code,inv}=current,uid=S.user.uid,b=$('iAccept');b.disabled=true;
   try{
-    const r=await needsServer('aceitar o convite',()=>server(runTransaction(db,async t=>{
+    const r=await needsServer(t('offline.acceptInvite'),()=>server(runTransaction(db,async t=>{
       const s=await t.get(refs.invite(code)),d=s.data();
       if(!s.exists()||d.usedBy||d.expiresAt<=Date.now()||d.familyId!==inv.familyId)throw new Error('convite inválido');
       const now=Date.now();
@@ -70,30 +71,30 @@ async function accept(){
     if(r===OFFLINE)return;
   }catch(e){showInvite(code);return}   // mostra o motivo (usado, expirado, outro diário…)
   dropInvite();track('invite_accepted');S.profile.familyId=inv.familyId;
-  if(await nav.loadFamily(inv.familyId)==='ok'){nav.openDiary();toast('Boas-vindas ao diário de '+inv.babyName)}
+  if(await nav.loadFamily(inv.familyId)==='ok'){nav.openDiary();toast(t('inv.welcome',{baby:inv.babyName}))}
   else nav.route();
 }
 function later(){dropInvite();current=null;nav.route({skipInvite:true})}
 
 /* ---------- criar e compartilhar (só a responsável) ---------- */
 let link='';
-const inviteText=()=>'Você recebeu um convite para acompanhar as mamadas de '+S.family.babyName+' no Baby Evolution. O convite vale por 7 dias.';
+const inviteText=()=>t('inv.shareText',{baby:S.family.babyName});
 async function createInvite(){
   if(!isOwner())return;
   const b=$('pInvite');b.disabled=true;
   const ref=doc(refs.invites()),now=Date.now();
   try{
-    const r=await needsServer('criar o convite',()=>server(runTransaction(db,async t=>{
+    const r=await needsServer(t('offline.createInvite'),()=>server(runTransaction(db,async t=>{
       t.set(ref,{familyId:S.familyId,babyName:S.family.babyName,createdBy:S.user.uid,createdByName:S.profile.name,
         createdAt:now,expiresAt:now+INVITE_TTL,usedBy:null,usedAt:null});
     })));
     if(r===OFFLINE)return;
-  }catch(e){toast('Não foi possível criar o convite');return}
+  }catch(e){toast(t('inv.createErr'));return}
   finally{b.disabled=false}
   track('invite_created');
   link=(siteDomain?'https://'+siteDomain:location.origin)+'/?convite='+ref.id;
-  $('cTitle').textContent='Convite para o diário de '+S.family.babyName;
-  $('cValid').textContent='Vale até '+ddmm(now+INVITE_TTL)+' · uso único';
+  $('cTitle').textContent=t('inv.for',{baby:S.family.babyName});
+  $('cValid').textContent=t('inv.valid',{date:ddmm(now+INVITE_TTL)});
   show($('invDlg'));loadPending();
 }
 async function copyLink(){
@@ -101,7 +102,7 @@ async function copyLink(){
   try{await Promise.race([navigator.clipboard.writeText(link),new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo')),1500))])}
   catch(e){const t=document.createElement('textarea');t.value=link;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';
     $('invDlg').appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove()}
-  toast('Link copiado');
+  toast(t('linkCopied'));
 }
 async function share(){
   if(!navigator.share){copyLink();return}
@@ -122,8 +123,8 @@ export async function loadPending(){
     list.push({id:d.id,...v})});
   list.sort((a,b)=>a.createdAt-b.createdAt);
   $('pPend').hidden=!list.length;
-  box.innerHTML=list.map(v=>'<li><span>Criado em '+ddmm(v.createdAt)+' · vale até '+ddmm(v.expiresAt)+'</span>'
-    +'<button type="button" class="del" data-inv="'+esc(v.id)+'">Cancelar convite</button></li>').join('');
+  box.innerHTML=list.map(v=>'<li><span>'+esc(t('inv.pendingRow',{created:ddmm(v.createdAt),until:ddmm(v.expiresAt)}))+'</span>'
+    +'<button type="button" class="del" data-inv="'+esc(v.id)+'">'+esc(t('inv.cancel'))+'</button></li>').join('');
 }
 
 export function initInvites(){
@@ -135,5 +136,5 @@ export function initInvites(){
   $('pInvites').addEventListener('click',e=>{const b=e.target.closest('[data-inv]');if(!b)return;
     deleteDoc(refs.invite(b.dataset.inv)).catch(()=>{});b.closest('li').remove();
     if(!$('pInvites').children.length)$('pPend').hidden=true;
-    toast('Convite cancelado')});
+    toast(t('inv.canceled'))});
 }
