@@ -32,9 +32,10 @@ if(!DEV)cfg.authDomain=location.host;
 export const app=initializeApp(cfg);   // inclui o measurementId do Analytics, vindo do init.json
 let analytics=null;
 // Grupo de conteúdo "app" em tudo o que o app envia: separa o app da landing ("landing") na mesma propriedade do GA.
-// Vai em cada evento, porque no config o gtag não o envia; por isso o page_view também sai daqui, e não do SDK.
+// Vai em cada evento, porque a tag do Google (contêiner do Tag Manager) ignora o config da página. O page_view
+// automático sai da própria tag: o grupo dele é definido no contêiner, não aqui (um page_view daqui seria contado em dobro).
 const GROUP={content_group:'app'};
-try{analytics=initializeAnalytics(app,{config:{send_page_view:false}});logEvent(analytics,'page_view',GROUP)}catch(e){}   // sem Analytics (ex.: bloqueador) o app segue funcionando
+try{analytics=initializeAnalytics(app)}catch(e){}   // sem Analytics (ex.: bloqueador) o app segue funcionando
 export const auth=getAuth(app);auth.languageCode=lang()==='en'?'en':'pt-BR';   // telas do Google no idioma do app
 export const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 // Desenvolvimento (npm run dev): no próprio computador e com projeto de demonstração, usa os emuladores.

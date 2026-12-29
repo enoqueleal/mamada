@@ -19,10 +19,9 @@
     gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
     if (choice === 'granted') gtag('consent', 'update', { analytics_storage: 'granted' });
     gtag('js', new Date());
-    // Grupo de conteúdo "landing" em cada evento (no config o gtag não o envia): separa a landing do app ("app")
-    // na mesma propriedade do GA. Por isso o page_view sai à mão, com o grupo.
-    gtag('config', GA, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
-    gtag('event', 'page_view', GROUP);
+    // Grupo de conteúdo "landing" em cada evento (track), porque a tag do Google (contêiner do Tag Manager) ignora
+    // o config da página. O page_view automático sai da própria tag, com o grupo definido no contêiner.
+    gtag('config', GA, { allow_google_signals: false, allow_ad_personalization_signals: false });
     // Depois do load: o GA não atrasa a primeira tela. Uma falha (bloqueador) não afeta a página.
     window.addEventListener('load', function () {
       var s = document.createElement('script');
