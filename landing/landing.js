@@ -18,7 +18,8 @@
     gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
     if (choice === 'granted') gtag('consent', 'update', { analytics_storage: 'granted' });
     gtag('js', new Date());
-    gtag('config', GA, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    // Grupo de conteúdo "landing": separa a landing do app ("app") na mesma propriedade do GA.
+    gtag('config', GA, { content_group: 'landing', allow_google_signals: false, allow_ad_personalization_signals: false });
     // Depois do load: o GA não atrasa a primeira tela. Uma falha (bloqueador) não afeta a página.
     window.addEventListener('load', function () {
       var s = document.createElement('script');

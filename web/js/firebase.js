@@ -3,7 +3,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getAuth, connectAuthEmulator, onAuthStateChanged as _onAuth } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, waitForPendingWrites }
   from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
-import { getAnalytics, logEvent, setUserProperties } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-analytics.js';
+import { initializeAnalytics, logEvent, setUserProperties } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-analytics.js';
 import { $, gate, store } from './ui.js';
 import { moveTarget } from './util.js';
 import { t, lang } from './i18n.js';
@@ -31,7 +31,8 @@ export const siteLanding=site.landing; // link de "Indicar a outra família"; se
 if(!DEV)cfg.authDomain=location.host;
 export const app=initializeApp(cfg);   // inclui o measurementId do Analytics, vindo do init.json
 let analytics=null;
-try{analytics=getAnalytics(app)}catch(e){}   // sem Analytics (ex.: bloqueador) o app segue funcionando
+// Grupo de conteúdo "app" em tudo o que o app envia: separa o app da landing ("landing") na mesma propriedade do GA.
+try{analytics=initializeAnalytics(app,{config:{content_group:'app'}})}catch(e){}   // sem Analytics (ex.: bloqueador) o app segue funcionando
 export const auth=getAuth(app);auth.languageCode=lang()==='en'?'en':'pt-BR';   // telas do Google no idioma do app
 export const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 // Desenvolvimento (npm run dev): no próprio computador e com projeto de demonstração, usa os emuladores.

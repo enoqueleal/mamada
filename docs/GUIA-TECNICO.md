@@ -98,6 +98,11 @@ A pasta `landing/` é a página de apresentação do Baby Evolution, em `babyevo
 
 1. **Site:** Firebase → **Hosting → Adicionar outro site**, com o ID `babyevolution` (se estiver ocupado, `babyevolution-app`). Defina `LANDING_SITE` com esse ID e publique. A landing aparece em `https://ID-DO-SITE.web.app`; confira lá antes de mexer no domínio.
 2. **Google Analytics (opcional):** na propriedade do GA que o app já usa, crie um **fluxo de dados da Web** para `babyevolution.app` e defina `LANDING_GA_ID` com o ID dele (`G-…`). Sem ele, a landing não carrega nada do Google nem mostra a faixa de cookies. Com ele, o GA usa o Consent Mode v2: mede sem cookies até a pessoa tocar em "Aceitar" e registra os eventos `open_app`, `language_switch` e `faq_open`.
+
+   **App e landing separados no GA.** Os dois ficam na mesma propriedade, cada um no seu fluxo, e os relatórios padrão somam os fluxos (a página principal dos dois é `/`). Para separar:
+   - **Grupo de conteúdo:** o app envia tudo com `content_group=app` e a landing com `content_group=landing`. Em "Páginas e telas", troque a dimensão para **Grupo de conteúdo**, ou use **Adicionar comparação → Grupo de conteúdo**. Vale para os dados desde a versão `mamadas-v2-20`.
+   - **Nome do fluxo** (`App` e `Landing page`) ou **Nome do host** (`web.babyevolution.app` e `babyevolution.app`): servem também para os dados antigos.
+   - **Dimensões personalizadas:** em Administrador → Definições personalizadas, registre as de evento `source`, `score`, `placement`, `to` e `question`, e as de usuário `app_language` e `units`. Sem o registro, os parâmetros chegam, mas não aparecem nos relatórios.
 3. **Domínio raiz:** no site do app, remova `babyevolution.app` (que redirecionava para `web.`). No site da landing, adicione `babyevolution.app` **sem** redirecionamento e ajuste no Cloudflare o TXT `hosting-site=` para o ID novo (e o A, se mudar), em "DNS only". A raiz fica fora do ar até o certificado sair (minutos, às vezes horas); o app em `web.` não é afetado.
 4. **`www` (opcional):** adicione `www.babyevolution.app` ao site da landing, redirecionando para `babyevolution.app`.
 5. **Contato:** crie a caixa `contato@babyevolution.app` num serviço de e-mail (o Baby Evolution usa o Resend; o Email Routing do Cloudflare também serve) e adicione no Cloudflare os registros MX, SPF e DKIM que o serviço mostrar.

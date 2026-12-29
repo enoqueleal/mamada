@@ -3,6 +3,9 @@
 // em português (pt) e em inglês (en).
 // minor: true = só ajustes pequenos; aparece no histórico, mas não abre a folha sozinha.
 export const RELEASES=[
+  {version:'mamadas-v2-20',date:'2026-12-29',minor:true,items:{
+    pt:['Ajuste nas estatísticas de uso, que continuam sem nenhum dado pessoal.'],
+    en:['A small change to usage statistics, which still contain no personal data.']}},
   {version:'mamadas-v2-19',date:'2026-12-11',items:{
     pt:['O app agora também funciona em inglês. Para trocar o idioma, abra Ajustes → Idioma.',
       'Em Ajustes → Unidades, dá para usar onças, libras e polegadas no lugar de ml, kg e cm.'],
