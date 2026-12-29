@@ -32,7 +32,9 @@ if(!DEV)cfg.authDomain=location.host;
 export const app=initializeApp(cfg);   // inclui o measurementId do Analytics, vindo do init.json
 let analytics=null;
 // Grupo de conteúdo "app" em tudo o que o app envia: separa o app da landing ("landing") na mesma propriedade do GA.
-try{analytics=initializeAnalytics(app,{config:{content_group:'app'}})}catch(e){}   // sem Analytics (ex.: bloqueador) o app segue funcionando
+// Vai em cada evento, porque no config o gtag não o envia; por isso o page_view também sai daqui, e não do SDK.
+const GROUP={content_group:'app'};
+try{analytics=initializeAnalytics(app,{config:{send_page_view:false}});logEvent(analytics,'page_view',GROUP)}catch(e){}   // sem Analytics (ex.: bloqueador) o app segue funcionando
 export const auth=getAuth(app);auth.languageCode=lang()==='en'?'en':'pt-BR';   // telas do Google no idioma do app
 export const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 // Desenvolvimento (npm run dev): no próprio computador e com projeto de demonstração, usa os emuladores.
@@ -42,7 +44,7 @@ if(DEV&&String(cfg.projectId).startsWith('demo-')){
 }
 
 // Eventos de uso, sem dados pessoais (nada de nomes, e-mails, uids ou ids). Uma falha não atrapalha o app.
-export function track(name,params){try{if(analytics)logEvent(analytics,name,params)}catch(e){}}
+export function track(name,params){try{if(analytics)logEvent(analytics,name,{...params,...GROUP})}catch(e){}}
 // Idioma e unidades do app, como propriedades de usuário (sem dados pessoais).
 export function setUserProps(){try{if(analytics)setUserProperties(analytics,{app_language:lang(),units:units()})}catch(e){}}
 setUserProps();

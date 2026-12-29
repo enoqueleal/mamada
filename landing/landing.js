@@ -7,6 +7,7 @@
   if (q.has('convite') || q.has('acao')) { location.replace(APP + location.search + location.hash); return; }
 
   var GA = String(window.BE_GA_ID || '');
+  var GROUP = { content_group: 'landing' };
   var KEY = 'be.consent';
   var choice = null;
   try { choice = localStorage.getItem(KEY); } catch (e) {}
@@ -18,8 +19,10 @@
     gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
     if (choice === 'granted') gtag('consent', 'update', { analytics_storage: 'granted' });
     gtag('js', new Date());
-    // Grupo de conteúdo "landing": separa a landing do app ("app") na mesma propriedade do GA.
-    gtag('config', GA, { content_group: 'landing', allow_google_signals: false, allow_ad_personalization_signals: false });
+    // Grupo de conteúdo "landing" em cada evento (no config o gtag não o envia): separa a landing do app ("app")
+    // na mesma propriedade do GA. Por isso o page_view sai à mão, com o grupo.
+    gtag('config', GA, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+    gtag('event', 'page_view', GROUP);
     // Depois do load: o GA não atrasa a primeira tela. Uma falha (bloqueador) não afeta a página.
     window.addEventListener('load', function () {
       var s = document.createElement('script');
@@ -27,7 +30,7 @@
       document.head.appendChild(s);
     });
   }
-  function track(name, params) { if (GA) try { gtag('event', name, params); } catch (e) {} }
+  function track(name, params) { if (GA) try { gtag('event', name, Object.assign({}, params, GROUP)); } catch (e) {} }
 
   function clearGaCookies() {
     var host = location.hostname, parts = host.split('.'), root = parts.slice(-2).join('.');
