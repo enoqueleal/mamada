@@ -2,10 +2,20 @@
 // (o teste tests/unit/releases.test.mjs confere). Frases curtas, para quem usa o app, sem nomes internos,
 // em português (pt) e em inglês (en).
 // minor: true = só ajustes pequenos; aparece no histórico, mas não abre a folha sozinha.
+// Nunca renomeie nem apague uma versão já publicada: quem a viu por último teria a folha aberta com notas antigas.
 export const RELEASES=[
+  {version:'mamadas-v2-23',date:'2026-12-29',minor:true,items:{
+    pt:['Novidades não abre mais sozinha com notas antigas.'],
+    en:['What\'s new no longer opens by itself with old notes.']}},
   {version:'mamadas-v2-22',date:'2026-12-29',minor:true,items:{
     pt:['Ajuste nas estatísticas de uso, que continuam sem nenhum dado pessoal.'],
     en:['A small change to usage statistics, which still contain no personal data.']}},
+  {version:'mamadas-v2-21',date:'2026-12-29',minor:true,items:{
+    pt:['Correção nas estatísticas de uso.'],
+    en:['A fix to usage statistics.']}},
+  {version:'mamadas-v2-20',date:'2026-12-29',minor:true,items:{
+    pt:['Ajuste nas estatísticas de uso.'],
+    en:['A change to usage statistics.']}},
   {version:'mamadas-v2-19',date:'2026-12-11',items:{
     pt:['O app agora também funciona em inglês. Para trocar o idioma, abra Ajustes → Idioma.',
       'Em Ajustes → Unidades, dá para usar onças, libras e polegadas no lugar de ml, kg e cm.'],
